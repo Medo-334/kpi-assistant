@@ -9,6 +9,51 @@
     <meta name="theme-color" content="#0f172a">
     <title>نظام تقييم الموظفين وإدارة مؤشرات الأداء (KPIs)</title>
 
+    <!-- أيقونة وبيانات Manifest لتفعيل تثبيت التطبيق على الهاتف (PWA) -->
+    <link id="pwaAppIcon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232563eb'/%3E%3Crect x='46' y='96' width='22' height='50' rx='6' fill='%23ffffff'/%3E%3Crect x='85' y='64' width='22' height='82' rx='6' fill='%23ffffff'/%3E%3Crect x='124' y='42' width='22' height='104' rx='6' fill='%2393c5fd'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232563eb'/%3E%3Crect x='46' y='96' width='22' height='50' rx='6' fill='%23ffffff'/%3E%3Crect x='85' y='64' width='22' height='82' rx='6' fill='%23ffffff'/%3E%3Crect x='124' y='42' width='22' height='104' rx='6' fill='%2393c5fd'/%3E%3C/svg%3E">
+    <link id="pwaManifestLink" rel="manifest">
+    <script>
+        // إنشاء Manifest ديناميكي لضمان عمله على GitHub Pages دون الحاجة لملف خارجي إضافي
+        (function setupPwaManifest() {
+            try {
+                const iconSvgDataUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232563eb'/%3E%3Crect x='46' y='96' width='22' height='50' rx='6' fill='%23ffffff'/%3E%3Crect x='85' y='64' width='22' height='82' rx='6' fill='%23ffffff'/%3E%3Crect x='124' y='42' width='22' height='104' rx='6' fill='%2393c5fd'/%3E%3C/svg%3E";
+                const manifestObj = {
+                    name: 'منظومة تقييم الأداء (KPIs)',
+                    short_name: 'تقييم KPIs',
+                    description: 'نظام إدارة الفرق والموظفين والتقييم اليومي والرواتب',
+                    start_url: './',
+                    scope: './',
+                    display: 'standalone',
+                    background_color: '#0f172a',
+                    theme_color: '#0f172a',
+                    dir: 'rtl',
+                    lang: 'ar',
+                    icons: [
+                        {
+                            src: iconSvgDataUrl,
+                            sizes: '192x192',
+                            type: 'image/svg+xml',
+                            purpose: 'any maskable'
+                        },
+                        {
+                            src: iconSvgDataUrl,
+                            sizes: '512x512',
+                            type: 'image/svg+xml',
+                            purpose: 'any maskable'
+                        }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                const linkEl = document.getElementById('pwaManifestLink');
+                if (linkEl) linkEl.href = manifestUrl;
+            } catch (err) {
+                console.warn('PWA manifest setup warning:', err);
+            }
+        })();
+    </script>
+
     <!-- استيراد خط Tajawal و Cairo من Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -158,567 +203,57 @@
                         <span>إنشاء حساب الفريق والبدء</span>
                     </button>
                 </form>
+
+                <!-- زر تثبيت التطبيق على الهاتف -->
+                <div class="pt-2 border-t border-slate-100">
+                    <button type="button" id="installPwaBtn" onclick="triggerPwaInstall()" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition">
+                        <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400"></i>
+                        <span>تثبيت التطبيق على الهاتف</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- التطبيق الرئيسي بعد تسجيل الدخول (Main App Shell)                      -->
+    <!-- نافذة تعديل بيانات مستخدم من لوحة الهوست (Host Edit User Modal)       -->
     <!-- ===================================================================== -->
-    <div id="mainAppShell" class="min-h-screen flex flex-col hidden">
-
-        <!-- شريط التنقل العلوي -->
-        <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 lg:h-20 gap-3">
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="bg-primary-600 p-2.5 rounded-xl shadow-inner flex items-center justify-center flex-shrink-0">
-                                <i data-lucide="bar-chart-3" class="w-6 h-6 text-white"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">منظومة تقييم الأداء (KPIs)</h1>
-                                    <span id="headerTeamBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary-500/20 text-primary-300 border border-primary-500/30 truncate">
-                                        فريق العمل
-                                    </span>
-                                    <span id="headerAdminBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                                        مدير عام (ADMIN)
-                                    </span>
-                                </div>
-                                <p class="text-xs text-slate-400 truncate">
-                                    المدير: <span id="headerManagerName" class="text-slate-200 font-semibold">-</span> • <span id="headerManagerEmail" class="text-slate-400">-</span>
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-1.5 lg:hidden">
-                            <button type="button" onclick="syncAllDataFromCloud(true)" title="مزامنة البيانات" class="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
-                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                            </button>
-                            <button type="button" onclick="handleLogout()" title="تسجيل الخروج" class="p-2 rounded-xl bg-red-500/15 text-red-300 hover:bg-red-500/25 border border-red-500/30">
-                                <i data-lucide="log-out" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-3">
-                        <nav id="managerNavTabs" class="flex bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 w-full sm:w-auto overflow-x-auto">
-                            <button type="button" onclick="switchTab('daily')" id="tab-btn-daily" class="tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-all bg-primary-600 text-white shadow">
-                                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-                                <span>التقييم اليومي</span>
-                            </button>
-                            <button type="button" onclick="switchTab('employees')" id="tab-btn-employees" class="tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
-                                <i data-lucide="users" class="w-4 h-4"></i>
-                                <span>الموظفون والمعايير</span>
-                            </button>
-                            <button type="button" onclick="switchTab('reports')" id="tab-btn-reports" class="tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
-                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                                <span>التقارير والرواتب</span>
-                            </button>
-                            <button type="button" onclick="switchTab('host')" id="tab-btn-host" style="display: none;" class="tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold text-amber-300 hover:text-amber-200 hover:bg-amber-950/50 transition-all">
-                                <i data-lucide="shield-check" class="w-4 h-4"></i>
-                                <span>لوحة الهوست</span>
-                            </button>
-                        </nav>
-
-                        <div id="currencyControlWrapper" class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-xl">
-                            <i data-lucide="coins" class="w-4 h-4 text-emerald-400"></i>
-                            <select id="workspaceCurrencySelect" onchange="handleWorkspaceCurrencyChange(this.value)" title="تغيير العملة" class="bg-transparent text-slate-100 text-xs font-bold focus:outline-none cursor-pointer">
-                                <option value="ر.س" class="bg-slate-900">ر.س</option>
-                                <option value="ج.م" class="bg-slate-900">ج.م</option>
-                                <option value="د.إ" class="bg-slate-900">د.إ</option>
-                                <option value="د.ك" class="bg-slate-900">د.ك</option>
-                                <option value="$" class="bg-slate-900">$</option>
-                            </select>
-                        </div>
-
-                        <div id="adminTeamFilterWrapper" class="hidden items-center gap-1.5 bg-amber-950/60 border border-amber-500/30 px-2.5 py-1.5 rounded-xl">
-                            <i data-lucide="filter" class="w-4 h-4 text-amber-400"></i>
-                            <select id="adminTeamFilterSelect" onchange="handleAdminTeamFilterChange(this.value)" class="bg-transparent text-amber-200 text-xs font-bold focus:outline-none cursor-pointer">
-                                <option value="all" class="bg-slate-900">كل الفرق</option>
-                            </select>
-                        </div>
-
-                        <div class="hidden lg:flex items-center gap-2">
-                            <button type="button" onclick="syncAllDataFromCloud(true)" title="مزامنة البيانات الآن" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition">
-                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                            </button>
-                            <button type="button" onclick="handleLogout()" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 text-xs font-bold flex items-center gap-1.5 transition">
-                                <i data-lucide="log-out" class="w-4 h-4"></i>
-                                <span>خروج</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
+    <div id="hostEditUserModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-5 h-5 text-primary-400"></i>
+                    <span>تعديل بيانات المستخدم</span>
+                </h3>
+                <button type="button" onclick="closeHostEditUserModal()" class="text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
             </div>
-        </header>
-
-        <!-- الحاوية الرئيسية للمحتوى -->
-        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-
-            <!-- =============================================================== -->
-            <!-- التبويب الأول: التقييم اليومي (Daily Evaluation)                  -->
-            <!-- =============================================================== -->
-            <section id="view-daily" class="space-y-6">
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-                        <div>
-                            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                                <i data-lucide="calendar-check" class="w-5 h-5 text-primary-600"></i>
-                                <span>تسجيل التقييم اليومي للأداء</span>
-                            </h2>
-                            <p class="text-sm text-slate-500 mt-0.5">اختر التاريخ والموظف لتقييم بنود الأداء من 1 إلى 5 واحتساب الخصومات تلقائياً</p>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
-                            <button type="button" onclick="changeEvalDate(-1)" title="اليوم السابق" class="p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
-                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                            </button>
-                            <div class="flex items-center gap-2 px-2">
-                                <i data-lucide="calendar" class="w-4 h-4 text-primary-600"></i>
-                                <input type="date" id="evalDateInput" onchange="handleDateChange()" class="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer">
-                            </div>
-                            <button type="button" onclick="changeEvalDate(1)" title="اليوم التالي" class="p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
-                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                            </button>
-                            <button type="button" onclick="setTodayDate()" class="text-xs font-bold px-3 py-2 rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100 transition">
-                                اليوم
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="mt-5">
-                        <div class="flex items-center justify-between mb-3">
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                                اختر الموظف للتقييم (<span id="dailyEvalProgressText">0/0</span> تم تقييمهم في هذا التاريخ)
-                            </span>
-                        </div>
-                        <div id="dailyEmployeeSelector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-                    </div>
+            <form id="hostEditUserForm" onsubmit="handleHostUpdateUser(event)" class="p-6 space-y-4">
+                <input type="hidden" id="hostEditUserId">
+                <input type="hidden" id="hostEditUserOriginalEmail">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">البريد الإلكتروني</label>
+                    <input type="email" id="hostEditUserEmailDisplay" disabled class="w-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 px-3.5 py-2.5 text-sm font-mono" dir="ltr">
                 </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 space-y-4">
-                        <div id="dailyKpiListContainer" class="space-y-4"></div>
-
-                        <div id="dailyNotesCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 hidden">
-                            <label for="dailyNotesInput" class="block text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                                <i data-lucide="message-square-plus" class="w-4 h-4 text-primary-600"></i>
-                                <span>ملاحظات المدير لليوم (اختياري)</span>
-                            </label>
-                            <textarea id="dailyNotesInput" rows="2" placeholder="أضف أي ملاحظات حول أداء الموظف، أسباب الخصم، أو إشادة بالتميز..." class="w-full rounded-xl border border-slate-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition"></textarea>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-1">
-                        <div id="dailySummaryCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sticky top-24 hidden">
-                            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-                                <div>
-                                    <span class="text-xs text-slate-400 block">ملخص تقييم اليوم</span>
-                                    <h3 id="summaryEmpName" class="text-lg font-bold text-slate-800">-</h3>
-                                </div>
-                                <span id="summaryStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                                    قيد التقييم
-                                </span>
-                            </div>
-
-                            <div class="py-4 space-y-3.5">
-                                <div class="flex justify-between items-center text-sm">
-                                    <span class="text-slate-500">إجمالي النقاط المحققة:</span>
-                                    <span class="font-bold text-slate-800"><span id="sumEarnedPoints">0</span> / <span id="sumMaxPoints">0</span></span>
-                                </div>
-
-                                <div class="flex justify-between items-center text-sm">
-                                    <span class="text-slate-500">نسبة الأداء لليوم:</span>
-                                    <span id="sumPerformancePct" class="font-bold text-emerald-600">100%</span>
-                                </div>
-
-                                <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                                    <div id="sumPerformanceBar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 100%"></div>
-                                </div>
-
-                                <div class="flex justify-between items-center text-sm pt-2 border-t border-slate-100">
-                                    <span class="text-slate-500">النقاط المفقودة:</span>
-                                    <span id="sumLostPoints" class="font-bold text-amber-600">0 نقطة</span>
-                                </div>
-
-                                <div class="bg-red-50/80 border border-red-100 rounded-xl p-3.5 flex justify-between items-center">
-                                    <div>
-                                        <span class="text-xs font-bold text-red-800 block">إجمالي خصم اليوم</span>
-                                        <span class="text-[11px] text-red-600">يُخصم من الراتب الشهري</span>
-                                    </div>
-                                    <div class="text-left">
-                                        <span id="sumTotalDeduction" class="text-xl font-extrabold text-red-600">0</span>
-                                        <span id="sumCurrencyLabel" class="text-xs font-bold text-red-600">ر.س</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="pt-2 space-y-2.5">
-                                <button type="button" onclick="saveDailyEvaluation()" class="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-md shadow-primary-600/20 flex items-center justify-center gap-2 transition active:scale-[0.99]">
-                                    <i data-lucide="save" class="w-5 h-5"></i>
-                                    <span>حفظ تقييم اليوم في السحابة</span>
-                                </button>
-                                <button type="button" onclick="resetCurrentDayForm()" class="w-full py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl transition">
-                                    إعادة تعيين الدرجات (5/5 للكل)
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم المستخدم *</label>
+                    <input type="text" id="hostEditUserName" required placeholder="مثال: أحمد محمود" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary-500">
                 </div>
-            </section>
-
-            <!-- =============================================================== -->
-            <!-- التبويب الثاني: إدارة الموظفين ومؤشرات الأداء (Employees & KPIs) -->
-            <!-- =============================================================== -->
-            <section id="view-employees" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                            <i data-lucide="user-cog" class="w-5 h-5 text-primary-600"></i>
-                            <span>إدارة الموظفين ومؤشرات الأداء (KPIs)</span>
-                        </h2>
-                        <p class="text-sm text-slate-500 mt-0.5">أضف موظفي فريقك وحدد رواتبهم وعملتهم ومعايير التقييم وقيمة الخصم لكل نقطة مفقودة</p>
-                    </div>
-                    <button type="button" onclick="openEmployeeModal()" class="px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold rounded-xl shadow-sm flex items-center gap-2 transition">
-                        <i data-lucide="user-plus" class="w-4 h-4"></i>
-                        <span>إضافة موظف جديد</span>
-                    </button>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم الفريق *</label>
+                    <input type="text" id="hostEditUserTeam" required placeholder="مثال: فريق المبيعات" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary-500">
                 </div>
-
-                <div id="employeesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
-            </section>
-
-            <!-- =============================================================== -->
-            <!-- التبويب الثالث: التقارير وكشوف الرواتب وتصدير الإكسل             -->
-            <!-- =============================================================== -->
-            <section id="view-reports" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-                        <div>
-                            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                                <i data-lucide="file-bar-chart-2" class="w-5 h-5 text-primary-600"></i>
-                                <span>تقارير الأداء وكشوف الرواتب</span>
-                            </h2>
-                            <p class="text-sm text-slate-500 mt-0.5">مراجعة ملخص الخصومات والرواتب المستحقة وتصدير التقرير التفصيلي بصيغة Excel</p>
-                        </div>
-
-                        <button type="button" onclick="exportToExcel()" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition active:scale-[0.99]">
-                            <i data-lucide="download" class="w-5 h-5"></i>
-                            <span>تصدير تقرير Excel (.xlsx)</span>
-                        </button>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-5">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-500 mb-1.5">اختر الشهر (اختيار سريع)</label>
-                            <input type="month" id="reportMonthFilter" onchange="handleReportMonthChange()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:border-primary-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-500 mb-1.5">من تاريخ</label>
-                            <input type="date" id="reportStartDate" onchange="renderReports()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:border-primary-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-500 mb-1.5">إلى تاريخ</label>
-                            <input type="date" id="reportEndDate" onchange="renderReports()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:border-primary-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-500 mb-1.5">تصفية حسب الموظف</label>
-                            <select id="reportEmployeeFilter" onchange="renderReports()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium bg-white focus:outline-none focus:border-primary-500">
-                                <option value="all">جميع الموظفين</option>
-                            </select>
-                        </div>
-                    </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور الجديدة (6 أحرف فأكثر)</label>
+                    <input type="text" id="hostEditUserPassword" minlength="6" placeholder="أدخل كلمة المرور الجديدة أو اتركها كما هي" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-primary-500">
+                    <p class="text-[11px] text-slate-500 mt-1">سيتم تحديث كلمة المرور في سجل الهوست وتحديث جلسة الحساب عند تسجيل الدخول بها.</p>
                 </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-400">إجمالي الرواتب الأساسية</span>
-                            <div class="p-2 bg-blue-50 text-blue-600 rounded-lg">
-                                <i data-lucide="wallet" class="w-4 h-4"></i>
-                            </div>
-                        </div>
-                        <div class="mt-3 flex items-baseline gap-1.5">
-                            <span id="statTotalBaseSalary" class="text-2xl font-extrabold text-slate-800">0</span>
-                            <span class="text-xs font-bold text-slate-500 report-currency-unit"></span>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-400">إجمالي الخصومات للفترة</span>
-                            <div class="p-2 bg-red-50 text-red-600 rounded-lg">
-                                <i data-lucide="trending-down" class="w-4 h-4"></i>
-                            </div>
-                        </div>
-                        <div class="mt-3 flex items-baseline gap-1.5">
-                            <span id="statTotalDeductions" class="text-2xl font-extrabold text-red-600">0</span>
-                            <span class="text-xs font-bold text-red-500 report-currency-unit"></span>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-400">صافي الرواتب المستحقة</span>
-                            <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
-                                <i data-lucide="banknote" class="w-4 h-4"></i>
-                            </div>
-                        </div>
-                        <div class="mt-3 flex items-baseline gap-1.5">
-                            <span id="statNetSalaries" class="text-2xl font-extrabold text-emerald-600">0</span>
-                            <span class="text-xs font-bold text-emerald-600 report-currency-unit"></span>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-400">متوسط نسبة الأداء العام</span>
-                            <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
-                                <i data-lucide="award" class="w-4 h-4"></i>
-                            </div>
-                        </div>
-                        <div class="mt-3 flex items-baseline gap-1.5">
-                            <span id="statAvgPerformance" class="text-2xl font-extrabold text-indigo-600">0%</span>
-                            <span id="statTotalEvalDays" class="text-xs text-slate-400">(0 تقييم يومي)</span>
-                        </div>
-                    </div>
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeHostEditUserModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow transition">حفظ التعديلات</button>
                 </div>
-
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
-                        <h3 class="font-bold text-slate-800">كشف الرواتب وملخص التقييمات</h3>
-                        <span class="text-xs text-slate-400">اضغط على "السجل اليومي" لعرض تفاصيل كل يوم</span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-right border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
-                                    <th class="py-3.5 px-4">الموظف</th>
-                                    <th class="py-3.5 px-4">الراتب الأساسي</th>
-                                    <th class="py-3.5 px-4 text-center">أيام التقييم</th>
-                                    <th class="py-3.5 px-4 text-center">متوسط الأداء</th>
-                                    <th class="py-3.5 px-4 text-center">نقاط مفقودة</th>
-                                    <th class="py-3.5 px-4">إجمالي الخصومات</th>
-                                    <th class="py-3.5 px-4">صافي الراتب</th>
-                                    <th class="py-3.5 px-4 text-center">التفاصيل</th>
-                                </tr>
-                            </thead>
-                            <tbody id="reportsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- =============================================================== -->
-            <!-- التبويب الرابع: لوحة الهوست (Host Control Panel)                -->
-            <!-- =============================================================== -->
-            <section id="view-host" class="hidden space-y-6">
-                <div class="bg-slate-900 text-white rounded-2xl shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-bold flex items-center gap-2">
-                            <i data-lucide="shield-check" class="w-5 h-5 text-amber-400"></i>
-                            <span>لوحة تحكم الهوست الرئيسية</span>
-                        </h2>
-                        <p class="text-xs text-slate-300 mt-1">
-                            إدارة حسابات المستخدمين فقط: عرض بيانات كل مستخدم والبريد الإلكتروني وكلمة المرور وإضافة أو حذف المستخدمين.
-                        </p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="openHostAddUserModal()" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-extrabold rounded-xl flex items-center gap-1.5 transition">
-                            <i data-lucide="user-plus" class="w-4 h-4"></i>
-                            <span>إضافة مستخدم</span>
-                        </button>
-                        <button type="button" onclick="syncAllDataFromCloud(true)" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold rounded-xl flex items-center gap-2 transition">
-                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                            <span>تحديث القائمة</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
-                        <h3 class="font-bold text-slate-800">بيانات المستخدمين المسجلين</h3>
-                        <span id="hostAccountsCount" class="text-xs font-bold text-slate-500">0 مستخدم</span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-right border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500">
-                                    <th class="py-3 px-4">اسم المستخدم</th>
-                                    <th class="py-3 px-4">الفريق / القسم</th>
-                                    <th class="py-3 px-4">البريد الإلكتروني</th>
-                                    <th class="py-3 px-4">كلمة المرور</th>
-                                    <th class="py-3 px-4 text-center">الإجراءات</th>
-                                </tr>
-                            </thead>
-                            <tbody id="hostAccountsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <!-- ================================================================= -->
-        <!-- النوافذ المنبثقة (Modals)                                         -->
-        <!-- ================================================================= -->
-
-        <!-- 0. نافذة إضافة مستخدم جديد من لوحة الهوست -->
-        <div id="hostAddUserModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-                <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-                    <h3 class="text-base font-bold flex items-center gap-2">
-                        <i data-lucide="user-plus" class="w-5 h-5 text-emerald-400"></i>
-                        <span>إضافة مستخدم جديد</span>
-                    </h3>
-                    <button type="button" onclick="closeHostAddUserModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-                <form id="hostAddUserForm" onsubmit="handleHostCreateUser(event)" class="p-6 space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل للمستخدم *</label>
-                        <input type="text" id="hostNewUserName" required placeholder="مثال: أحمد علي" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم الفريق *</label>
-                        <input type="text" id="hostNewUserTeam" required placeholder="مثال: فريق خدمة العملاء" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني *</label>
-                        <input type="email" id="hostNewUserEmail" required placeholder="user@company.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور (6 أحرف فأكثر) *</label>
-                        <input type="text" id="hostNewUserPassword" required minlength="6" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
-                    </div>
-                    <div class="pt-2 flex items-center justify-end gap-2">
-                        <button type="button" onclick="closeHostAddUserModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100">
-                            إلغاء
-                        </button>
-                        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
-                            حفظ وإضافة المستخدم
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- 1. نافذة إضافة / تعديل موظف ومعاييره -->
-        <div id="employeeModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-                <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-                    <h3 id="empModalTitle" class="text-lg font-bold flex items-center gap-2">
-                        <i data-lucide="user-plus" class="w-5 h-5 text-primary-400"></i>
-                        <span>إضافة موظف جديد</span>
-                    </h3>
-                    <button type="button" onclick="closeEmployeeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <div class="p-6 overflow-y-auto space-y-5 flex-grow">
-                    <input type="hidden" id="editEmpId">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div class="sm:col-span-2 lg:col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم الموظف *</label>
-                            <input type="text" id="empNameInput" placeholder="مثال: أحمد محمود" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
-                        </div>
-                        <div class="sm:col-span-2 lg:col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 mb-1.5">المسمى الوظيفي</label>
-                            <input type="text" id="empRoleInput" placeholder="مثال: أخصائي مبيعات" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
-                        </div>
-                        <div class="sm:col-span-1 lg:col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 mb-1.5">الراتب الأساسي الشهري</label>
-                            <input type="number" id="empSalaryInput" min="0" step="50" placeholder="5000" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:outline-none focus:border-primary-500">
-                        </div>
-                        <div class="sm:col-span-1 lg:col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 mb-1.5">العملة</label>
-                            <select id="empCurrencyInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold bg-white focus:outline-none focus:border-primary-500">
-                                <option value="ر.س">ر.س</option>
-                                <option value="ج.م">ج.م</option>
-                                <option value="د.إ">د.إ</option>
-                                <option value="د.ك">د.ك</option>
-                                <option value="$">$</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                            <div>
-                                <h4 class="text-sm font-extrabold text-slate-800">أوجه التقييم (KPIs) وقيمة الخصم</h4>
-                                <p class="text-xs text-slate-500">كل درجة تقل عن 5 في التقييم اليومي تُخصم بقيمة النقطة المحددة</p>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button type="button" onclick="addTemplateKpis()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition">
-                                    + معايير قياسية
-                                </button>
-                                <button type="button" onclick="addKpiRowToModal()" class="px-3 py-1.5 bg-primary-50 hover:bg-primary-100 text-primary-700 text-xs font-bold rounded-lg flex items-center gap-1 transition">
-                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                    <span>بند جديد</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="modalKpiList" class="space-y-3"></div>
-                    </div>
-                </div>
-
-                <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
-                    <button type="button" onclick="closeEmployeeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-100 transition">
-                        إلغاء
-                    </button>
-                    <button type="button" onclick="saveEmployeeForm()" class="px-6 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition">
-                        حفظ البيانات
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 2. نافذة عرض السجل اليومي التفصيلي لموظف -->
-        <div id="detailsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-            <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-                <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-                    <div>
-                        <h3 id="detailsModalTitle" class="text-lg font-bold">سجل التقييمات اليومية</h3>
-                        <p id="detailsModalSubtitle" class="text-xs text-slate-400">تفاصيل الدرجات والخصومات حسب التاريخ</p>
-                    </div>
-                    <button type="button" onclick="closeDetailsModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-
-                <div id="detailsModalBody" class="p-6 overflow-y-auto space-y-4 flex-grow bg-slate-50"></div>
-
-                <div class="px-6 py-3 bg-white border-t border-slate-200 flex justify-end">
-                    <button type="button" onclick="closeDetailsModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-700 transition">
-                        إغلاق
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. نافذة تأكيد مخصصة -->
-        <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
-                <div class="flex items-center gap-3 text-amber-600">
-                    <div class="p-2.5 bg-amber-100 rounded-xl">
-                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-                    </div>
-                    <h3 id="confirmModalTitle" class="text-lg font-bold text-slate-800">تأكيد الإجراء</h3>
-                </div>
-                <p id="confirmModalMessage" class="text-sm text-slate-600 leading-relaxed">هل أنت متأكد؟</p>
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 transition">
-                        إلغاء
-                    </button>
-                    <button type="button" id="confirmModalActionBtn" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700 transition">
-                        نعم، تنفيذ
-                    </button>
-                </div>
-            </div>
+            </form>
         </div>
     </div>
 
@@ -752,6 +287,58 @@
         let selectedEvalDate = getTodayStr();
         let selectedEmployeeId = null;
         let currentDraftScores = {};
+        let deferredPwaPrompt = null;
+
+        // التقاط حدث التثبيت التلقائي في المتصفحات الداعمة (مثل Chrome / Edge على أندرويد)
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredPwaPrompt = null;
+            showToast('تم تثبيت التطبيق على جهازك بنجاح');
+        });
+
+        async function triggerPwaInstall() {
+            const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+            if (isStandalone) {
+                showToast('التطبيق مثبت ويعمل بالفعل على جهازك');
+                return;
+            }
+
+            if (deferredPwaPrompt) {
+                try {
+                    deferredPwaPrompt.prompt();
+                    const choice = await deferredPwaPrompt.userChoice;
+                    if (choice?.outcome === 'accepted') {
+                        showToast('جاري تثبيت التطبيق...');
+                    }
+                } catch (err) {
+                    console.warn('PWA prompt error:', err);
+                } finally {
+                    deferredPwaPrompt = null;
+                }
+                return;
+            }
+
+            if (isIos) {
+                openConfirmModal(
+                    'تثبيت التطبيق على iPhone / iPad',
+                    'افتح الصفحة في متصفح Safari ثم اضغط على زر المشاركة (Share) واختر "إضافة إلى الشاشة الرئيسية (Add to Home Screen)".',
+                    () => {}
+                );
+                return;
+            }
+
+            openConfirmModal(
+                'تثبيت التطبيق على الهاتف',
+                'تأكد من فتح الرابط عبر HTTPS (مثل رابط GitHub Pages)، ثم افتح قائمة المتصفح (⋮) واختر "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".',
+                () => {}
+            );
+        }
 
         const SEVERITY_CONFIG = {
             high: { label: 'عالي الخطورة', badgeClass: 'bg-red-100 text-red-700 border-red-200', dotClass: 'bg-red-500' },
@@ -909,15 +496,24 @@
 
             const authScreen = document.getElementById('authScreen');
             const mainAppShell = document.getElementById('mainAppShell');
-            ['employeeModal', 'detailsModal', 'confirmModal', 'hostAddUserModal'].forEach(id => {
+            ['employeeModal', 'detailsModal', 'confirmModal', 'hostAddUserModal', 'hostEditUserModal'].forEach(id => {
                 document.getElementById(id)?.classList.add('hidden');
             });
 
             if (!supabaseClient) {
-                authScreen?.classList.remove('hidden');
-                mainAppShell?.classList.add('hidden');
-                return;
+        function enforceNonHostPrivacy() {
+            if (isHostUser()) return;
+            const hostBtn = document.getElementById('tab-btn-host');
+            if (hostBtn) {
+                hostBtn.style.display = 'none';
+                hostBtn.remove();
             }
+            document.getElementById('view-host')?.remove();
+            document.getElementById('hostAddUserModal')?.remove();
+            document.getElementById('hostEditUserModal')?.remove();
+            document.getElementById('headerAdminBadge')?.classList.add('hidden');
+            document.getElementById('adminTeamFilterWrapper')?.classList.add('hidden');
+        }
 
             try {
                 const { data, error } = await supabaseClient.auth.getSession();
@@ -2318,128 +1914,128 @@
                         <td class="py-3.5 px-4 font-bold text-slate-700">${formatNumber(r.baseSalary)} ${escapeHtml(r.currency)}</td>
                         <td class="py-3.5 px-4 text-center font-bold text-slate-600">${r.evalDaysCount}</td>
                         <td class="py-3.5 px-4 text-center">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${perfColor}">${r.avgPerformancePct}%</span>
-                        </td>
-                        <td class="py-3.5 px-4 text-center font-bold text-amber-600">${r.totalLostPoints}</td>
-                        <td class="py-3.5 px-4 font-extrabold text-red-600">-${formatNumber(r.totalDeductions)} ${escapeHtml(r.currency)}</td>
-                        <td class="py-3.5 px-4 font-extrabold text-emerald-700">${formatNumber(r.netSalary)} ${escapeHtml(r.currency)}</td>
-                        <td class="py-3.5 px-4 text-center">
-                            <button type="button" onclick="openEmployeeDetailsModal('${r.employee.id}')" class="px-3 py-1.5 rounded-lg bg-primary-50 hover:bg-primary-100 text-primary-700 text-xs font-bold transition">
-                                السجل اليومي
-                            </button>
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button type="button" onclick="openHostEditUserModal('${escapeHtml(acc.id)}', '${escapeHtml(acc.email)}')" class="px-3 py-1.5 rounded-lg bg-primary-50 hover:bg-primary-100 text-primary-700 text-xs font-bold inline-flex items-center gap-1 transition">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                    <span>تعديل</span>
+                                </button>
+                                <button type="button" onclick="confirmHostDeleteUser('${escapeHtml(acc.id)}', '${escapeHtml(acc.email)}', '${escapeHtml(acc.full_name)}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold inline-flex items-center gap-1 transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span>حذف</span>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
             }).join('');
+
+            if (window.lucide) window.lucide.createIcons();
         }
 
-        function openEmployeeDetailsModal(empId) {
-            const reportData = computeFilteredReportsData();
-            const row = reportData.rows.find(r => r.employee.id === empId);
-            if (!row) return;
-
-            const modal = document.getElementById('detailsModal');
-            const titleEl = document.getElementById('detailsModalTitle');
-            const subtitleEl = document.getElementById('detailsModalSubtitle');
-            const bodyEl = document.getElementById('detailsModalBody');
-
-            if (titleEl) titleEl.textContent = `السجل اليومي — ${row.employee.name}`;
-            if (subtitleEl) {
-                subtitleEl.textContent = `الفترة: ${reportData.startDate || 'البداية'} إلى ${reportData.endDate || 'النهاية'} • صافي الراتب: ${formatNumber(row.netSalary)} ${escapeHtml(row.currency)}`;
-            }
-
-            if (!bodyEl) return;
-
-            if (row.dayDetails.length === 0) {
-                bodyEl.innerHTML = `<div class="bg-white rounded-xl p-8 text-center text-sm text-slate-500">لا توجد تقييمات يومية مسجلة لهذا الموظف في الفترة المحددة.</div>`;
-            } else {
-                bodyEl.innerHTML = row.dayDetails.map(d => {
-                    const kpiBadges = (row.employee.kpis || []).map(kpi => {
-                        const sc = d.scores?.[kpi.id] ?? 5;
-                        return `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold">${escapeHtml(kpi.name)}: ${sc}/5</span>`;
-                    }).join('');
-
-                    return `
-                        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                                <div class="font-bold text-sm text-slate-800">التاريخ: ${d.eval_date}</div>
-                                <div class="flex items-center gap-3 text-xs font-extrabold">
-                                    <span class="text-indigo-600">الأداء: ${d.performancePct}%</span>
-                                    <span class="text-amber-600">نقص: ${d.lostPoints}</span>
-                                    <span class="text-red-600">خصم: -${formatNumber(d.totalDeduction)} ${escapeHtml(row.currency)}</span>
-                                </div>
-                            </div>
-                            <div class="flex flex-wrap gap-1.5">${kpiBadges}</div>
-                            ${d.notes ? `<p class="text-xs text-slate-500 bg-slate-50 p-2 rounded-lg">ملاحظات: ${escapeHtml(d.notes)}</p>` : ''}
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            if (modal) modal.classList.remove('hidden');
-        }
-
-        function closeDetailsModal() {
-            document.getElementById('detailsModal')?.classList.add('hidden');
-        }
-
-        function exportToExcel() {
-            if (!window.XLSX) {
-                showToast('مكتبة تصدير Excel غير متوفرة حالياً', 'error');
+        function openHostEditUserModal(profileId, email) {
+            if (!isHostUser()) return;
+            const accounts = buildHostAccountsList();
+            const target = accounts.find(a =>
+                (email && a.email.trim().toLowerCase() === String(email).trim().toLowerCase()) ||
+                (profileId && String(a.id) === String(profileId))
+            );
+            if (!target) {
+                showToast('تعذر العثور على بيانات المستخدم', 'error');
                 return;
             }
 
-            const reportData = computeFilteredReportsData();
-            const summarySheetRows = reportData.rows.map(r => ({
-                'الفريق': currentProfile?.team_name || '',
-                'اسم الموظف': r.employee.name,
-                'المسمى الوظيفي': r.employee.job_title || '',
-                'الراتب الأساسي': r.baseSalary,
-                'العملة': r.currency,
-                'أيام التقييم': r.evalDaysCount,
-                'متوسط الأداء (%)': r.avgPerformancePct,
-                'النقاط المفقودة': r.totalLostPoints,
-                'إجمالي الخصومات': r.totalDeductions,
-                'صافي الراتب المستحق': r.netSalary
-            }));
+            document.getElementById('hostEditUserId').value = target.id || '';
+            document.getElementById('hostEditUserOriginalEmail').value = target.email || '';
+            document.getElementById('hostEditUserEmailDisplay').value = target.email || '';
+            document.getElementById('hostEditUserName').value = target.full_name || '';
+            document.getElementById('hostEditUserTeam').value = target.team_name || '';
+            document.getElementById('hostEditUserPassword').value = target.password || '';
 
-            const detailSheetRows = [];
-            reportData.rows.forEach(r => {
-                r.dayDetails.forEach(d => {
-                    const scoresSummary = (r.employee.kpis || [])
-                        .map(kpi => `${kpi.name} (${d.scores?.[kpi.id] ?? 5}/5)`)
-                        .join(' | ');
-                    detailSheetRows.push({
-                        'التاريخ': d.eval_date,
-                        'اسم الموظف': r.employee.name,
-                        'النقاط المحققة': d.earnedPoints,
-                        'الحد الأقصى للنقاط': d.maxPoints,
-                        'نسبة الأداء (%)': d.performancePct,
-                        'النقاط المفقودة': d.lostPoints,
-                        'خصم اليوم': d.totalDeduction,
-                        'العملة': r.currency,
-                        'تفاصيل البنود': scoresSummary,
-                        'الملاحظات': d.notes || ''
-                    });
-                });
-            });
-
-            const wb = XLSX.utils.book_new();
-            const wsSummary = XLSX.utils.json_to_sheet(summarySheetRows.length > 0 ? summarySheetRows : [{ 'ملاحظة': 'لا توجد بيانات' }]);
-            XLSX.utils.book_append_sheet(wb, wsSummary, 'ملخص الرواتب');
-
-            const wsDetails = XLSX.utils.json_to_sheet(detailSheetRows.length > 0 ? detailSheetRows : [{ 'ملاحظة': 'لا توجد تقييمات يومية' }]);
-            XLSX.utils.book_append_sheet(wb, wsDetails, 'السجل اليومي');
-
-            const fileName = `تقرير_تقييم_الرواتب_${reportData.startDate || 'all'}_الى_${reportData.endDate || 'all'}.xlsx`;
-            XLSX.writeFile(wb, fileName);
-            showToast('تم تصدير ملف Excel بنجاح');
+            document.getElementById('hostEditUserModal')?.classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
         }
 
-        let pendingConfirmCallback = null;
+        function closeHostEditUserModal() {
+            document.getElementById('hostEditUserModal')?.classList.add('hidden');
+        }
 
-        function openConfirmModal(title, message, onConfirm) {
-            document.getElementById('confirmModalTitle').textContent = title;
+        async function handleHostUpdateUser(event) {
+            event.preventDefault();
+            if (!isHostUser()) return;
+
+            const profileId = document.getElementById('hostEditUserId')?.value.trim() || '';
+            const email = document.getElementById('hostEditUserOriginalEmail')?.value.trim() || '';
+            const fullName = document.getElementById('hostEditUserName')?.value.trim() || '';
+            const teamName = document.getElementById('hostEditUserTeam')?.value.trim() || '';
+            const newPassword = document.getElementById('hostEditUserPassword')?.value || '';
+
+            if (!fullName || !teamName) {
+                showToast('يرجى إدخال اسم المستخدم واسم الفريق', 'error');
+                return;
+            }
+            if (newPassword && newPassword.length < 6) {
+                showToast('يجب أن تتكون كلمة المرور من 6 أحرف على الأقل', 'error');
+                return;
+            }
+
+            setLoadingOverlay(true, 'جاري حفظ تعديلات المستخدم...');
+            try {
+                const vault = readHostVault();
+                const existingEntry = vault[email.trim().toLowerCase()] || {};
+                const finalPassword = newPassword || existingEntry.password || '';
+
+                if (supabaseClient && currentUser?.id !== 'host-local-session') {
+                    let queryBuilder = supabaseClient
+                        .from('profiles')
+                        .update({ full_name: fullName, team_name: teamName });
+
+                    if (profileId) {
+                        queryBuilder = queryBuilder.eq('id', profileId);
+                    } else if (email) {
+                        queryBuilder = queryBuilder.eq('email', email);
+                    }
+
+                    const { error: profErr } = await queryBuilder;
+                    if (profErr) throw profErr;
+
+                    // إذا كانت كلمة المرور قد تغيرت وحساب المستخدم مسجل في خزنة الهوست، نحاول مزامنة بيانات المستخدم عبر جلسة مؤقتة دون التأثير على جلسة الهوست
+                    if (newPassword && email) {
+                        try {
+                            const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                                auth: { persistSession: false, autoRefreshToken: false }
+                            });
+                            if (existingEntry.password) {
+                                const { data: signInRes } = await tempClient.auth.signInWithPassword({
+                                    email,
+                                    password: existingEntry.password
+                                });
+                                if (signInRes?.session) {
+                                    await tempClient.auth.updateUser({
+                                        password: newPassword,
+                                        data: { full_name: fullName, team_name: teamName }
+                                    });
+                                }
+                            }
+                        } catch (authSyncErr) {
+                            console.warn('Auth password sync warning:', authSyncErr);
+                        }
+                    }
+                }
+
+                recordAccountInHostVault(email, finalPassword, fullName, teamName, profileId);
+                closeHostEditUserModal();
+                await loadAdminProfilesList();
+                renderHostDashboard();
+                showToast(`تم تحديث بيانات "${fullName}" بنجاح`);
+            } catch (err) {
+                console.error('Host update user error:', err);
+                showToast(err.message || 'تعذر تحديث بيانات المستخدم', 'error');
+            } finally {
+                setLoadingOverlay(false);
+            }
+        }
+
+        function openHostAddUserModal() {
             document.getElementById('confirmModalMessage').textContent = message;
             pendingConfirmCallback = onConfirm;
 
