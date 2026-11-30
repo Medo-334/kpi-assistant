@@ -14,7 +14,6 @@
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232563eb'/%3E%3Crect x='46' y='96' width='22' height='50' rx='6' fill='%23ffffff'/%3E%3Crect x='85' y='64' width='22' height='82' rx='6' fill='%23ffffff'/%3E%3Crect x='124' y='42' width='22' height='104' rx='6' fill='%2393c5fd'/%3E%3C/svg%3E">
     <link id="pwaManifestLink" rel="manifest">
     <script>
-        // إنشاء Manifest ديناميكي لضمان عمله على GitHub Pages دون الحاجة لملف خارجي إضافي
         (function setupPwaManifest() {
             try {
                 const iconSvgDataUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232563eb'/%3E%3Crect x='46' y='96' width='22' height='50' rx='6' fill='%23ffffff'/%3E%3Crect x='85' y='64' width='22' height='82' rx='6' fill='%23ffffff'/%3E%3Crect x='124' y='42' width='22' height='104' rx='6' fill='%2393c5fd'/%3E%3C/svg%3E";
@@ -30,18 +29,8 @@
                     dir: 'rtl',
                     lang: 'ar',
                     icons: [
-                        {
-                            src: iconSvgDataUrl,
-                            sizes: '192x192',
-                            type: 'image/svg+xml',
-                            purpose: 'any maskable'
-                        },
-                        {
-                            src: iconSvgDataUrl,
-                            sizes: '512x512',
-                            type: 'image/svg+xml',
-                            purpose: 'any maskable'
-                        }
+                        { src: iconSvgDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                        { src: iconSvgDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
                     ]
                 };
                 const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
@@ -133,21 +122,16 @@
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-primary-600 selection:text-white">
 
-    <!-- ===================================================================== -->
-    <!-- شاشة التحميل الأولية (Loading Overlay)                                 -->
-    <!-- ===================================================================== -->
+    <!-- شاشة التحميل الأولية -->
     <div id="globalLoadingOverlay" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center text-white hidden">
         <div class="w-12 h-12 border-4 border-primary-400 border-t-transparent rounded-full animate-spin mb-3"></div>
         <p id="loadingOverlayText" class="text-sm font-bold text-slate-200">جاري الاتصال بقاعدة البيانات...</p>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- شاشة تسجيل الدخول وإنشاء حساب لمديري الفرق (Auth Screen)             -->
-    <!-- ===================================================================== -->
+    <!-- شاشة تسجيل الدخول وإنشاء حساب لمديري الفرق -->
     <div id="authScreen" class="min-h-screen flex flex-col justify-center items-center px-4 py-10 bg-gradient-to-br from-slate-900 via-slate-800 to-primary-950">
         <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden">
             <div class="bg-slate-900 text-white p-7 text-center relative">
-                <!-- لوجو التطبيق الرئيسي -->
                 <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-primary-700 via-primary-600 to-sky-400 mx-auto flex items-center justify-center shadow-xl shadow-primary-600/35 ring-4 ring-white/10 mb-4">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-11 h-11" fill="none">
                         <rect x="10" y="34" width="10" height="18" rx="3" fill="#ffffff" fill-opacity="0.85"/>
@@ -218,11 +202,8 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- الهيكل الرئيسي للتطبيق بعد تسجيل الدخول (Main App Shell)              -->
-    <!-- ===================================================================== -->
+    <!-- الهيكل الرئيسي للتطبيق بعد تسجيل الدخول -->
     <div id="mainAppShell" class="min-h-screen flex flex-col hidden">
-        <!-- شريط التنقل العلوي -->
         <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -252,7 +233,6 @@
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
-                        <!-- أزرار التنقل بين الأقسام -->
                         <nav id="managerNavTabs" class="flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
                             <button type="button" id="tab-btn-daily" onclick="switchTab('daily')" class="tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
                                 <i data-lucide="clipboard-check" class="w-4 h-4"></i>
@@ -300,9 +280,8 @@
             </div>
         </header>
 
-        <!-- المحتوى الرئيسي للتبويبات -->
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-            <!-- قسم لوحة الهوست (للهوست فقط) -->
+            <!-- قسم لوحة الهوست -->
             <section id="view-host" class="hidden space-y-6">
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
@@ -336,7 +315,7 @@
                 </div>
             </section>
 
-            <!-- أقسام المدير (تُخفى نهائياً لحساب الهوست) -->
+            <!-- قسم التقييم اليومي -->
             <section id="view-daily" class="hidden space-y-5">
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-2 flex-wrap">
@@ -405,6 +384,7 @@
                 </div>
             </section>
 
+            <!-- قسم الموظفين والمعايير -->
             <section id="view-employees" class="hidden space-y-5">
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -419,6 +399,7 @@
                 <div id="employeesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </section>
 
+            <!-- قسم التقارير والرواتب -->
             <section id="view-reports" class="hidden space-y-5">
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -492,9 +473,7 @@
         </main>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- نافذة إضافة / تعديل موظف وأوجه التقييم (Employee Modal)              -->
-    <!-- ===================================================================== -->
+    <!-- نافذة إضافة / تعديل موظف وأوجه التقييم -->
     <div id="employeeModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
@@ -559,9 +538,7 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- نافذة تأكيد الإجراءات (Confirm Modal)                               -->
-    <!-- ===================================================================== -->
+    <!-- نافذة تأكيد الإجراءات -->
     <div id="confirmModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full overflow-hidden">
             <div class="p-6 space-y-4 text-center">
@@ -578,9 +555,7 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- نافذة إضافة مستخدم جديد من لوحة الهوست (Host Add User Modal)       -->
-    <!-- ===================================================================== -->
+    <!-- نافذة إضافة مستخدم جديد من لوحة الهوست -->
     <div id="hostAddUserModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
             <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
@@ -617,9 +592,7 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- نافذة تعديل بيانات مستخدم من لوحة الهوست (Host Edit User Modal)       -->
-    <!-- ===================================================================== -->
+    <!-- نافذة تعديل بيانات مستخدم من لوحة الهوست -->
     <div id="hostEditUserModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
             <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
@@ -659,7 +632,7 @@
         </div>
     </div>
 
-    <!-- إشعار عائم (Toast Notification) -->
+    <!-- إشعار عائم -->
     <div id="toastNotification" class="fixed bottom-5 left-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
         <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3">
             <div id="toastIcon" class="text-emerald-400">
@@ -690,6 +663,7 @@
         let selectedEmployeeId = null;
         let currentDraftScores = {};
         let pendingConfirmCallback = null;
+        let authListenerSubscribed = false;
 
         const SEVERITY_CONFIG = {
             high: { label: 'عالي الخطورة', badgeClass: 'bg-red-100 text-red-700 border-red-200', dotClass: 'bg-red-500' },
@@ -702,19 +676,6 @@
             if (!email || !HOST_EMAIL_IDENTIFIERS.includes(email)) return false;
             if (currentProfile && currentProfile.role && currentProfile.role !== 'admin') return false;
             return true;
-        }
-
-        function enforceNonHostPrivacy() {
-            if (isHostUser()) return;
-            const hostBtn = document.getElementById('tab-btn-host');
-            if (hostBtn) {
-                hostBtn.style.display = 'none';
-                hostBtn.remove();
-            }
-            document.getElementById('view-host')?.remove();
-            document.getElementById('hostAddUserModal')?.remove();
-            document.getElementById('headerAdminBadge')?.classList.add('hidden');
-            document.getElementById('adminTeamFilterWrapper')?.classList.add('hidden');
         }
 
         function setTabVisibilityForRole(hostMode) {
@@ -735,7 +696,6 @@
             localStorage.setItem(HOST_CREDENTIALS_VAULT_KEY, JSON.stringify(vaultObj || {}));
         }
 
-        // قراءة بيانات الحسابات المحفوظة للهوست بأمان من localStorage
         function readHostVault() {
             try {
                 const raw = localStorage.getItem(HOST_CREDENTIALS_VAULT_KEY);
@@ -795,7 +755,9 @@
         function initSupabaseClient() {
             try {
                 if (window.supabase && typeof window.supabase.createClient === 'function') {
-                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    if (!supabaseClient) {
+                        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    }
                 } else {
                     supabaseClient = null;
                 }
@@ -820,7 +782,7 @@
             localStorage.setItem(WORKSPACE_CURRENCY_KEY, newCurrency);
             employeesData = employeesData.map(emp => ({ ...emp, currency: newCurrency }));
 
-            if (supabaseClient && currentUser) {
+            if (supabaseClient && currentUser && currentUser.id !== 'host-local-session') {
                 try {
                     let empUpdateQuery = supabaseClient.from('employees').update({ currency: newCurrency });
                     if (!isHostUser()) {
@@ -847,7 +809,7 @@
 
             const authScreen = document.getElementById('authScreen');
             const mainAppShell = document.getElementById('mainAppShell');
-            ['employeeModal', 'detailsModal', 'confirmModal', 'hostAddUserModal', 'hostEditUserModal'].forEach(id => {
+            ['employeeModal', 'confirmModal', 'hostAddUserModal', 'hostEditUserModal'].forEach(id => {
                 document.getElementById(id)?.classList.add('hidden');
             });
 
@@ -869,6 +831,23 @@
                     currentProfile = null;
                     authScreen?.classList.remove('hidden');
                     mainAppShell?.classList.add('hidden');
+                }
+
+                if (!authListenerSubscribed) {
+                    authListenerSubscribed = true;
+                    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+                        if (event === 'SIGNED_IN' && session?.user) {
+                            if (!currentUser || currentUser.id !== session.user.id) {
+                                currentUser = session.user;
+                                await onAuthenticatedSessionReady();
+                            }
+                        } else if (event === 'SIGNED_OUT') {
+                            currentUser = null;
+                            currentProfile = null;
+                            document.getElementById('mainAppShell')?.classList.add('hidden');
+                            document.getElementById('authScreen')?.classList.remove('hidden');
+                        }
+                    });
                 }
             } catch (err) {
                 console.error('Session check failed:', err);
@@ -1120,9 +1099,7 @@
                 currentProfile = await ensureProfileExists(currentUser);
                 const hostMode = isHostUser();
 
-                if (!hostMode) {
-                    enforceNonHostPrivacy();
-                } else {
+                if (hostMode) {
                     recordAccountInHostVault(
                         currentUser?.email,
                         '',
@@ -1149,6 +1126,7 @@
                     renderHostDashboard();
                 } else {
                     document.getElementById('headerAdminBadge')?.classList.add('hidden');
+                    document.getElementById('view-host')?.classList.add('hidden');
                     await syncAllDataFromCloud(false);
                 }
 
@@ -1207,11 +1185,6 @@
         async function handleAdminTeamFilterChange(managerId) {
             selectedAdminManagerFilter = managerId || 'all';
             await syncAllDataFromCloud(true);
-        }
-
-        function getEffectiveTargetManagerId() {
-            if (isHostUser() && selectedAdminManagerFilter !== 'all') return selectedAdminManagerFilter;
-            return currentUser?.id;
         }
 
         async function syncAllDataFromCloud(showNotification = false) {
@@ -1304,7 +1277,6 @@
         function switchTab(tabName) {
             const hostMode = isHostUser();
             if (!hostMode) {
-                enforceNonHostPrivacy();
                 if (tabName === 'host') tabName = 'daily';
             } else {
                 tabName = 'host';
@@ -1343,7 +1315,6 @@
             }
         }
 
-        // فتح نافذة إضافة مستخدم من لوحة الهوست
         function openHostAddUserModal() {
             if (!isHostUser()) return;
             document.getElementById('hostAddUserForm')?.reset();
@@ -1351,12 +1322,10 @@
             if (window.lucide) window.lucide.createIcons();
         }
 
-        // إغلاق نافذة إضافة مستخدم من لوحة الهوست
         function closeHostAddUserModal() {
             document.getElementById('hostAddUserModal')?.classList.add('hidden');
         }
 
-        // إنشاء حساب مدير فريق جديد من لوحة الهوست
         async function handleHostCreateUser(event) {
             event.preventDefault();
             if (!isHostUser()) return;
@@ -1405,7 +1374,6 @@
             }
         }
 
-        // تأكيد وحذف مستخدم من لوحة الهوست
         function confirmHostDeleteUser(profileId, email, fullName) {
             if (!isHostUser()) return;
             openConfirmModal(
@@ -1575,7 +1543,6 @@
             document.getElementById('hostEditUserModal')?.classList.add('hidden');
         }
 
-        // حفظ تعديلات اسم المستخدم والفريق وكلمة المرور من لوحة الهوست
         async function handleHostUpdateUser(event) {
             event.preventDefault();
             if (!isHostUser()) return;
@@ -1641,7 +1608,6 @@
             document.getElementById('confirmModal')?.classList.add('hidden');
         }
 
-        // تحديث نطاق تاريخ التقرير تلقائياً عند تغيير الشهر المختار
         function handleReportMonthChange() {
             try {
                 const monthInput = document.getElementById('reportMonthFilter');
@@ -1679,7 +1645,6 @@
             select.value = Array.from(select.options).some(o => o.value === prevValue) ? prevValue : 'all';
         }
 
-        // التنقل بين أيام التقييم اليومي
         function changeEvalDate(deltaDays) {
             const base = new Date(`${selectedEvalDate}T00:00:00`);
             base.setDate(base.getDate() + deltaDays);
@@ -1713,163 +1678,6 @@
             return (employeesData || []).find(e => e.id === selectedEmployeeId) || null;
         }
 
-        // عرض التقييم اليومي للموظفين وأوجه التقييم والخصومات الفورية
-        function renderDailyEvaluationView() {
-            const selectorEl = document.getElementById('dailyEmployeeSelector');
-            const kpiListEl = document.getElementById('dailyKpiListContainer');
-            const notesCard = document.getElementById('dailyNotesCard');
-            const summaryCard = document.getElementById('dailySummaryCard');
-            const progressText = document.getElementById('dailyEvalProgressText');
-
-            if (!selectorEl || !kpiListEl) return;
-
-            const totalEmps = employeesData.length;
-            const evaluatedCount = employeesData.filter(emp => Boolean(evaluationsMap[`${selectedEvalDate}_${emp.id}`])).length;
-            if (progressText) progressText.textContent = `${evaluatedCount}/${totalEmps}`;
-
-            if (totalEmps === 0) {
-                selectorEl.innerHTML = `
-                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
-                        <p class="text-sm font-bold text-slate-600">لا يوجد موظفون مضافون في فريقك بعد.</p>
-                        <button type="button" onclick="switchTab('employees'); openEmployeeModal();" class="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition">
-                            <i data-lucide="user-plus" class="w-4 h-4"></i>
-                            <span>إضافة أول موظف الآن</span>
-                        </button>
-                    </div>
-                `;
-                kpiListEl.innerHTML = '';
-                notesCard?.classList.add('hidden');
-                summaryCard?.classList.add('hidden');
-                if (window.lucide) window.lucide.createIcons();
-                return;
-            }
-
-            if (!employeesData.some(e => e.id === selectedEmployeeId)) {
-                selectedEmployeeId = employeesData[0].id;
-            }
-
-            selectorEl.innerHTML = employeesData.map(emp => {
-                const isSelected = emp.id === selectedEmployeeId;
-                const savedEval = evaluationsMap[`${selectedEvalDate}_${emp.id}`];
-                const kpis = emp.kpis || [];
-                const maxPts = kpis.length * 5;
-                const earnedPts = savedEval
-                    ? kpis.reduce((acc, k) => acc + (Number(savedEval.scores?.[k.id]) || 5), 0)
-                    : maxPts;
-                const pct = maxPts > 0 ? Math.round((earnedPts / maxPts) * 100) : 100;
-
-                return `
-                    <button type="button" onclick="selectEmployeeForDailyEval('${escapeHtml(emp.id)}')" class="text-right p-4 rounded-2xl border transition-all ${
-                        isSelected
-                            ? 'bg-primary-50/80 border-primary-500 ring-2 ring-primary-500/20 shadow-sm'
-                            : 'bg-white border-slate-200/80 hover:border-slate-300'
-                    }">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(emp.name)}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                                savedEval ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                            }">${savedEval ? 'محفوظ' : 'بانتظار الحفظ'}</span>
-                        </div>
-                        <p class="text-xs text-slate-500 mt-1 truncate">${escapeHtml(emp.job_title || 'موظف')}</p>
-                        <div class="mt-2.5 flex items-center justify-between text-xs font-bold">
-                            <span class="text-slate-600">${kpis.length} معايير</span>
-                            <span class="${pct >= 80 ? 'text-emerald-700' : 'text-amber-700'}">${pct}%</span>
-                        </div>
-                    </button>
-                `;
-            }).join('');
-
-            const activeEmp = getSelectedEmployee();
-            if (!activeEmp) return;
-
-            const existingEval = evaluationsMap[`${selectedEvalDate}_${activeEmp.id}`];
-            currentDraftScores = {};
-            (activeEmp.kpis || []).forEach(kpi => {
-                const rawScore = existingEval?.scores?.[kpi.id];
-                currentDraftScores[kpi.id] = rawScore !== undefined ? Number(rawScore) : 5;
-            });
-
-            const notesInput = document.getElementById('dailyNotesInput');
-            if (notesInput) notesInput.value = existingEval?.notes || '';
-
-            if (!activeEmp.kpis || activeEmp.kpis.length === 0) {
-                kpiListEl.innerHTML = `
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 text-center space-y-3">
-                        <p class="text-sm font-bold text-slate-600">لم يتم تحديد أوجه تقييم (KPIs) للموظف "${escapeHtml(activeEmp.name)}" بعد.</p>
-                        <button type="button" onclick="openEmployeeModal('${escapeHtml(activeEmp.id)}')" class="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition">
-                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                            <span>إضافة معايير التقييم للموظف</span>
-                        </button>
-                    </div>
-                `;
-                notesCard?.classList.add('hidden');
-                summaryCard?.classList.add('hidden');
-                if (window.lucide) window.lucide.createIcons();
-                return;
-            }
-
-            notesCard?.classList.remove('hidden');
-            summaryCard?.classList.remove('hidden');
-
-            kpiListEl.innerHTML = activeEmp.kpis.map(kpi => {
-                const sev = SEVERITY_CONFIG[kpi.severity] || SEVERITY_CONFIG.medium;
-                const currentScore = Number(currentDraftScores[kpi.id] ?? 5);
-                const lostPts = Math.max(0, 5 - currentScore);
-                const deduction = lostPts * (Number(kpi.deductionPerPoint) || 0);
-                const currencyUnit = activeEmp.currency || activeWorkspaceCurrency;
-
-                const scoreButtons = [1, 2, 3, 4, 5].map(val => {
-                    const active = val === currentScore;
-                    return `
-                        <button type="button" onclick="setDraftKpiScore('${escapeHtml(kpi.id)}', ${val})" class="rating-btn w-10 h-10 rounded-xl text-sm font-extrabold border ${
-                            active
-                                ? 'bg-primary-600 text-white border-primary-600 shadow-sm'
-                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                        }">${val}</button>
-                    `;
-                }).join('');
-
-                return `
-                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div class="space-y-1.5">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="w-2.5 h-2.5 rounded-full ${sev.dotClass}"></span>
-                                <h4 class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHtml(kpi.name)}</h4>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${sev.badgeClass}">${sev.label}</span>
-                            </div>
-                            <p class="text-xs text-slate-500">
-                                قيمة الخصم للنقطة المفقودة: <strong class="text-slate-800">${formatNumber(kpi.deductionPerPoint)} ${escapeHtml(currencyUnit)}</strong>
-                                ${lostPts > 0 ? `<span class="text-red-600 font-bold mr-2">• خصم حالي: ${formatNumber(deduction)} ${escapeHtml(currencyUnit)} (${lostPts} نقاط)</span>` : ''}
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-1.5 self-end sm:self-center">
-                            ${scoreButtons}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            updateDailySummaryCard();
-            if (window.lucide) window.lucide.createIcons();
-        }
-
-        function setDraftKpiScore(kpiId, scoreValue) {
-            if (!kpiId) return;
-            currentDraftScores[String(kpiId)] = Number(scoreValue) || 5;
-            renderDailyEvaluationView();
-        }
-
-        function resetCurrentDayForm() {
-            const activeEmp = getSelectedEmployee();
-            if (!activeEmp) return;
-            (activeEmp.kpis || []).forEach(kpi => {
-                currentDraftScores[kpi.id] = 5;
-            });
-            const notesInput = document.getElementById('dailyNotesInput');
-            if (notesInput) notesInput.value = '';
-            renderDailyEvaluationView();
-        }
-
         function updateDailySummaryCard() {
             const activeEmp = getSelectedEmployee();
             if (!activeEmp) return;
@@ -1886,7 +1694,45 @@
                 totalDeduction += lost * (Number(kpi.deductionPerPoint) || 0);
             });
 
-        // عرض التقييم اليومي للموظفين وأوجه التقييم والخصومات الفورية
+            const lostPts = Math.max(0, maxPts - earnedPts);
+            const pct = maxPts > 0 ? Math.round((earnedPts / maxPts) * 100) : 100;
+            const currencyUnit = activeEmp.currency || activeWorkspaceCurrency;
+            const isSaved = Boolean(evaluationsMap[`${selectedEvalDate}_${activeEmp.id}`]);
+
+            const nameEl = document.getElementById('summaryEmpName');
+            const badgeEl = document.getElementById('summaryStatusBadge');
+            const earnedEl = document.getElementById('sumEarnedPoints');
+            const maxEl = document.getElementById('sumMaxPoints');
+            const pctEl = document.getElementById('sumPerformancePct');
+            const lostEl = document.getElementById('sumLostPoints');
+            const dedEl = document.getElementById('sumTotalDeduction');
+            const currEl = document.getElementById('sumCurrencyLabel');
+            const barEl = document.getElementById('sumPerformanceBar');
+
+            if (nameEl) nameEl.textContent = `ملخص التقييم اليومي: ${activeEmp.name} (${selectedEvalDate})`;
+            if (badgeEl) {
+                badgeEl.textContent = isSaved ? 'محفوظ في السجل' : 'غير محفوظ بعد';
+                badgeEl.className = isSaved
+                    ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
+                    : 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+            }
+            if (earnedEl) earnedEl.textContent = String(earnedPts);
+            if (maxEl) maxEl.textContent = String(maxPts);
+            if (pctEl) {
+                pctEl.textContent = `${pct}%`;
+                pctEl.className = `text-base font-extrabold ${pct >= 80 ? 'text-emerald-700' : pct >= 60 ? 'text-amber-700' : 'text-red-600'}`;
+            }
+            if (lostEl) lostEl.textContent = `${lostPts} نقطة`;
+            if (dedEl) dedEl.textContent = formatNumber(totalDeduction);
+            if (currEl) currEl.textContent = currencyUnit;
+            if (barEl) {
+                barEl.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+                barEl.className = `h-2.5 rounded-full transition-all duration-300 ${
+                    pct >= 80 ? 'bg-emerald-500' : pct >= 60 ? 'bg-amber-500' : 'bg-red-500'
+                }`;
+            }
+        }
+
         function renderDailyEvaluationView() {
             const selectorEl = document.getElementById('dailyEmployeeSelector');
             const kpiListEl = document.getElementById('dailyKpiListContainer');
@@ -2017,368 +1863,299 @@
                             </p>
                         </div>
                         <div class="flex items-center gap-1.5 self-end sm:self-center">
-                        ${scoreButtons}
+                            ${scoreButtons}
+                        </div>
                     </div>
-                </div>
-            `;
-        }).join('');
+                `;
+            }).join('');
 
-        // ربط أحداث النقر على أزرار الدرجات مباشرة لضمان استجابتها الفورية
-        kpiListEl.querySelectorAll('.kpi-score-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const kId = btn.getAttribute('data-kpi-id');
-                const sc = Number(btn.getAttribute('data-score'));
-                if (kId && !Number.isNaN(sc)) {
-                    currentDraftScores[kId] = sc;
-                    renderDailyEvaluationView();
-                }
+            kpiListEl.querySelectorAll('.kpi-score-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const kId = btn.getAttribute('data-kpi-id');
+                    const sc = Number(btn.getAttribute('data-score'));
+                    if (kId && !Number.isNaN(sc)) {
+                        currentDraftScores[kId] = sc;
+                        renderDailyEvaluationView();
+                    }
+                });
             });
-        });
 
-        updateDailySummaryCard();
-        if (window.lucide) window.lucide.createIcons();
-    }
-
-    function setDraftKpiScore(kpiId, scoreValue) {
-        if (!kpiId) return;
-        currentDraftScores[String(kpiId)] = Number(scoreValue) || 5;
-        renderDailyEvaluationView();
-    }
-
-    function resetCurrentDayForm() {
-        const activeEmp = getSelectedEmployee();
-        if (!activeEmp) return;
-        (activeEmp.kpis || []).forEach(kpi => {
-            currentDraftScores[kpi.id] = 5;
-        });
-        const notesInput = document.getElementById('dailyNotesInput');
-        if (notesInput) notesInput.value = '';
-        renderDailyEvaluationView();
-    }
-
-    // تحديث بطاقة ملخص التقييم اليومي (النقاط، النسبة، النقاط المفقودة، والخصم)
-    function updateDailySummaryCard() {
-        const activeEmp = getSelectedEmployee();
-        if (!activeEmp) return;
-
-        const kpis = activeEmp.kpis || [];
-        const maxPts = kpis.length * 5;
-        let earnedPts = 0;
-        let totalDeduction = 0;
-
-        kpis.forEach(kpi => {
-            const sc = Number(currentDraftScores[kpi.id] ?? 5);
-            earnedPts += sc;
-            const lost = Math.max(0, 5 - sc);
-            totalDeduction += lost * (Number(kpi.deductionPerPoint) || 0);
-        });
-
-        const lostPts = Math.max(0, maxPts - earnedPts);
-        const pct = maxPts > 0 ? Math.round((earnedPts / maxPts) * 100) : 100;
-        const currencyUnit = activeEmp.currency || activeWorkspaceCurrency;
-        const isSaved = Boolean(evaluationsMap[`${selectedEvalDate}_${activeEmp.id}`]);
-
-        const nameEl = document.getElementById('summaryEmpName');
-        const badgeEl = document.getElementById('summaryStatusBadge');
-        const earnedEl = document.getElementById('sumEarnedPoints');
-        const maxEl = document.getElementById('sumMaxPoints');
-        const pctEl = document.getElementById('sumPerformancePct');
-        const lostEl = document.getElementById('sumLostPoints');
-        const dedEl = document.getElementById('sumTotalDeduction');
-        const currEl = document.getElementById('sumCurrencyLabel');
-        const barEl = document.getElementById('sumPerformanceBar');
-
-        if (nameEl) nameEl.textContent = `ملخص التقييم اليومي: ${activeEmp.name} (${selectedEvalDate})`;
-        if (badgeEl) {
-            badgeEl.textContent = isSaved ? 'محفوظ في السجل' : 'غير محفوظ بعد';
-            badgeEl.className = isSaved
-                ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
-                : 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
-        }
-        if (earnedEl) earnedEl.textContent = String(earnedPts);
-        if (maxEl) maxEl.textContent = String(maxPts);
-        if (pctEl) {
-            pctEl.textContent = `${pct}%`;
-            pctEl.className = `text-base font-extrabold ${pct >= 80 ? 'text-emerald-700' : pct >= 60 ? 'text-amber-700' : 'text-red-600'}`;
-        }
-        if (lostEl) lostEl.textContent = `${lostPts} نقطة`;
-        if (dedEl) dedEl.textContent = formatNumber(totalDeduction);
-        if (currEl) currEl.textContent = currencyUnit;
-        if (barEl) {
-            barEl.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-            barEl.className = `h-2.5 rounded-full transition-all duration-300 ${
-                pct >= 80 ? 'bg-emerald-500' : pct >= 60 ? 'bg-amber-500' : 'bg-red-500'
-            }`;
-        }
-    }
-
-    // عرض قائمة الموظفين ومعاييرهم وأزرار التعديل والحذف
-    function renderEmployeesView() {
-        const grid = document.getElementById('employeesGrid');
-        if (!grid) return;
-
-        if (!employeesData || employeesData.length === 0) {
-            grid.innerHTML = `
-                <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
-                    <p class="text-sm font-extrabold text-slate-700">لا يوجد موظفون حتى الآن.</p>
-                    <p class="text-xs text-slate-500">استخدم زر «إضافة موظف» في الأعلى لإضافة موظف وتحديد معايير تقييمه اليومية.</p>
-                </div>
-            `;
+            updateDailySummaryCard();
             if (window.lucide) window.lucide.createIcons();
-            return;
         }
 
-        grid.innerHTML = employeesData.map(emp => {
-            const currencyUnit = emp.currency || activeWorkspaceCurrency;
-            const kpis = emp.kpis || [];
-            const kpiBadges = kpis.length > 0
-                ? kpis.map(k => {
-                    const sev = SEVERITY_CONFIG[k.severity] || SEVERITY_CONFIG.medium;
-                    return `
-                        <div class="flex items-center justify-between gap-2 text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="w-2 h-2 rounded-full ${sev.dotClass} flex-shrink-0"></span>
-                                <span class="font-bold text-slate-800 truncate">${escapeHtml(k.name)}</span>
-                            </div>
-                            <span class="font-extrabold text-red-600 flex-shrink-0">-${formatNumber(k.deductionPerPoint)} ${escapeHtml(currencyUnit)}/نقطة</span>
-                        </div>
-                    `;
-                }).join('')
-                : `<p class="text-xs text-slate-400">لا توجد معايير تقييم محددة لهذا الموظف.</p>`;
+        function resetCurrentDayForm() {
+            const activeEmp = getSelectedEmployee();
+            if (!activeEmp) return;
+            (activeEmp.kpis || []).forEach(kpi => {
+                currentDraftScores[kpi.id] = 5;
+            });
+            const notesInput = document.getElementById('dailyNotesInput');
+            if (notesInput) notesInput.value = '';
+            renderDailyEvaluationView();
+        }
 
-            return `
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between gap-4">
-                    <div class="space-y-3">
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(emp.name)}</h3>
-                                <p class="text-xs text-slate-500">${escapeHtml(emp.job_title || 'موظف')}</p>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="openEmployeeModal('${String(emp.id).replace(/'/g, "\\'")}')" class="p-2 rounded-xl bg-slate-100 hover:bg-primary-50 text-slate-700 hover:text-primary-700 transition" title="تعديل الموظف والمعايير">
-                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
-                                </button>
-                                <button type="button" onclick="deleteEmployee('${String(emp.id).replace(/'/g, "\\'")}', '${String(emp.name).replace(/'/g, "\\'")}')" class="p-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 transition" title="حذف الموظف">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-                        </div>
+        function renderEmployeesView() {
+            const grid = document.getElementById('employeesGrid');
+            if (!grid) return;
 
-                        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-primary-50/60 border border-primary-100 text-xs">
-                            <span class="font-bold text-slate-600">الراتب الشهري الأساسي</span>
-                            <strong class="text-sm font-extrabold text-primary-800">${formatNumber(emp.base_salary)} ${escapeHtml(currencyUnit)}</strong>
-                        </div>
+            if (!employeesData || employeesData.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
+                        <p class="text-sm font-extrabold text-slate-700">لا يوجد موظفون حتى الآن.</p>
+                        <p class="text-xs text-slate-500">استخدم زر «إضافة موظف» في الأعلى لإضافة موظف وتحديد معايير تقييمه اليومية.</p>
+                    </div>
+                `;
+                if (window.lucide) window.lucide.createIcons();
+                return;
+            }
 
-                        <div class="space-y-1.5 pt-1">
-                            <span class="text-[11px] font-extrabold text-slate-500 block">أوجه التقييم اليومية (${kpis.length}):</span>
-                            <div class="space-y-1.5">${kpiBadges}</div>
+            grid.innerHTML = employeesData.map(emp => {
+                const currencyUnit = emp.currency || activeWorkspaceCurrency;
+                const kpis = emp.kpis || [];
+                const kpiBadges = kpis.length > 0
+                    ? kpis.map(k => {
+                        const sev = SEVERITY_CONFIG[k.severity] || SEVERITY_CONFIG.medium;
+                        return `
+                            <div class="flex items-center justify-between gap-2 text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2 h-2 rounded-full ${sev.dotClass} flex-shrink-0"></span>
+                                    <span class="font-bold text-slate-800 truncate">${escapeHtml(k.name)}</span>
+                                </div>
+                                <span class="font-extrabold text-red-600 flex-shrink-0">-${formatNumber(k.deductionPerPoint)} ${escapeHtml(currencyUnit)}/نقطة</span>
+                            </div>
+                        `;
+                    }).join('')
+                    : `<p class="text-xs text-slate-400">لا توجد معايير تقييم محددة لهذا الموظف.</p>`;
+
+                return `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(emp.name)}</h3>
+                                    <p class="text-xs text-slate-500">${escapeHtml(emp.job_title || 'موظف')}</p>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="openEmployeeModal('${String(emp.id).replace(/'/g, "\\'")}')" class="p-2 rounded-xl bg-slate-100 hover:bg-primary-50 text-slate-700 hover:text-primary-700 transition" title="تعديل الموظف والمعايير">
+                                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteEmployee('${String(emp.id).replace(/'/g, "\\'")}', '${String(emp.name).replace(/'/g, "\\'")}')" class="p-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 transition" title="حذف الموظف">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-primary-50/60 border border-primary-100 text-xs">
+                                <span class="font-bold text-slate-600">الراتب الشهري الأساسي</span>
+                                <strong class="text-sm font-extrabold text-primary-800">${formatNumber(emp.base_salary)} ${escapeHtml(currencyUnit)}</strong>
+                            </div>
+
+                            <div class="space-y-1.5 pt-1">
+                                <span class="text-[11px] font-extrabold text-slate-500 block">أوجه التقييم اليومية (${kpis.length}):</span>
+                                <div class="space-y-1.5">${kpiBadges}</div>
+                            </div>
                         </div>
                     </div>
+                `;
+            }).join('');
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function openEmployeeModal(empId = null) {
+            const modal = document.getElementById('employeeModal');
+            const titleEl = document.getElementById('employeeModalTitle');
+            const rowsContainer = document.getElementById('kpiRowsContainer');
+            if (!modal || !rowsContainer) return;
+
+            document.getElementById('employeeForm')?.reset();
+            rowsContainer.innerHTML = '';
+
+            if (empId) {
+                const emp = employeesData.find(e => e.id === empId);
+                if (!emp) return;
+                if (titleEl) titleEl.innerHTML = `<i data-lucide="user-cog" class="w-5 h-5 text-primary-400"></i><span>تعديل بيانات الموظف: ${escapeHtml(emp.name)}</span>`;
+                document.getElementById('editEmpId').value = emp.id;
+                document.getElementById('empNameInput').value = emp.name || '';
+                document.getElementById('empTitleInput').value = emp.job_title || '';
+                document.getElementById('empSalaryInput').value = emp.base_salary || 0;
+                document.getElementById('empCurrencyInput').value = emp.currency || activeWorkspaceCurrency;
+
+                if (emp.kpis && emp.kpis.length > 0) {
+                    emp.kpis.forEach(kpi => addKpiRow(kpi));
+                } else {
+                    addKpiRow();
+                }
+            } else {
+                if (titleEl) titleEl.innerHTML = `<i data-lucide="user-plus" class="w-5 h-5 text-primary-400"></i><span>إضافة موظف جديد وأوجه التقييم</span>`;
+                document.getElementById('editEmpId').value = '';
+                document.getElementById('empCurrencyInput').value = activeWorkspaceCurrency;
+                addKpiRow({ name: 'الالتزام بالحضور والمواعيد', severity: 'high', deductionPerPoint: 25 });
+                addKpiRow({ name: 'جودة إنجاز المهام', severity: 'medium', deductionPerPoint: 20 });
+            }
+
+            modal.classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function closeEmployeeModal() {
+            document.getElementById('employeeModal')?.classList.add('hidden');
+        }
+
+        function addKpiRow(kpi = null) {
+            const container = document.getElementById('kpiRowsContainer');
+            if (!container) return;
+
+            const row = document.createElement('div');
+            row.className = 'kpi-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200';
+            row.dataset.kpiId = kpi?.id || '';
+
+            const sev = kpi?.severity || 'medium';
+            row.innerHTML = `
+                <div class="sm:col-span-5">
+                    <input type="text" required value="${escapeHtml(kpi?.name || '')}" placeholder="اسم المعيار (مثال: سرعة الاستجابة)" class="kpi-name-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold focus:outline-none focus:border-primary-500">
+                </div>
+                <div class="sm:col-span-3">
+                    <select class="kpi-severity-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-primary-500">
+                        <option value="high" ${sev === 'high' ? 'selected' : ''}>عالي الخطورة</option>
+                        <option value="medium" ${sev === 'medium' ? 'selected' : ''}>متوسط الأهمية</option>
+                        <option value="low" ${sev === 'low' ? 'selected' : ''}>عادي / روتيني</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-3">
+                    <input type="number" required min="0" step="0.01" value="${Number(kpi?.deductionPerPoint) || 0}" placeholder="خصم النقطة" class="kpi-deduction-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-primary-500">
+                </div>
+                <div class="sm:col-span-1 flex justify-end">
+                    <button type="button" onclick="this.closest('.kpi-row')?.remove()" class="p-2 rounded-lg text-red-500 hover:bg-red-50 transition" title="حذف المعيار">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
                 </div>
             `;
-        }).join('');
+            container.appendChild(row);
+            if (window.lucide) window.lucide.createIcons();
+        }
 
-        if (window.lucide) window.lucide.createIcons();
-    }
-
-    // فتح نافذة إضافة أو تعديل موظف
-    function openEmployeeModal(empId = null) {
-        const modal = document.getElementById('employeeModal');
-        const titleEl = document.getElementById('employeeModalTitle');
-        const rowsContainer = document.getElementById('kpiRowsContainer');
-        if (!modal || !rowsContainer) return;
-
-        document.getElementById('employeeForm')?.reset();
-        rowsContainer.innerHTML = '';
-
-        if (empId) {
-            const emp = employeesData.find(e => e.id === empId);
-            if (!emp) return;
-            if (titleEl) titleEl.innerHTML = `<i data-lucide="user-cog" class="w-5 h-5 text-primary-400"></i><span>تعديل بيانات الموظف: ${escapeHtml(emp.name)}</span>`;
-            document.getElementById('editEmpId').value = emp.id;
-            document.getElementById('empNameInput').value = emp.name || '';
-            document.getElementById('empTitleInput').value = emp.job_title || '';
-            document.getElementById('empSalaryInput').value = emp.base_salary || 0;
-            document.getElementById('empCurrencyInput').value = emp.currency || activeWorkspaceCurrency;
-
-            if (emp.kpis && emp.kpis.length > 0) {
-                emp.kpis.forEach(kpi => addKpiRow(kpi));
-            } else {
-                addKpiRow();
+        function generateUuidV4() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
             }
-        } else {
-            if (titleEl) titleEl.innerHTML = `<i data-lucide="user-plus" class="w-5 h-5 text-primary-400"></i><span>إضافة موظف جديد وأوجه التقييم</span>`;
-            document.getElementById('editEmpId').value = '';
-            document.getElementById('empCurrencyInput').value = activeWorkspaceCurrency;
-            addKpiRow({ name: 'الالتزام بالحضور والمواعيد', severity: 'high', deductionPerPoint: 25 });
-            addKpiRow({ name: 'جودة إنجاز المهام', severity: 'medium', deductionPerPoint: 20 });
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                const r = (Math.random() * 16) | 0;
+                const v = c === 'x' ? r : (r & 0x3) | 0x8;
+                return v.toString(16);
+            });
         }
 
-        modal.classList.remove('hidden');
-        if (window.lucide) window.lucide.createIcons();
-    }
+        async function saveEmployeeWithKpis(event) {
+            event.preventDefault();
+            if (!currentUser) {
+                showToast('يرجى تسجيل الدخول أولاً', 'error');
+                return;
+            }
 
-    function closeEmployeeModal() {
-        document.getElementById('employeeModal')?.classList.add('hidden');
-    }
+            const editId = document.getElementById('editEmpId')?.value || '';
+            const name = document.getElementById('empNameInput')?.value.trim() || '';
+            const jobTitle = document.getElementById('empTitleInput')?.value.trim() || '';
+            const baseSalary = Number(document.getElementById('empSalaryInput')?.value) || 0;
+            const currency = document.getElementById('empCurrencyInput')?.value || activeWorkspaceCurrency;
 
-    // إضافة صف معيار تقييم داخل نافذة الموظف
-    function addKpiRow(kpi = null) {
-        const container = document.getElementById('kpiRowsContainer');
-        if (!container) return;
+            if (!name) {
+                showToast('يرجى إدخال اسم الموظف', 'error');
+                return;
+            }
 
-        const row = document.createElement('div');
-        row.className = 'kpi-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200';
-        row.dataset.kpiId = kpi?.id || '';
+            const rowEls = Array.from(document.querySelectorAll('#kpiRowsContainer .kpi-row'));
+            const draftKpis = rowEls.map(row => ({
+                id: (row.dataset.kpiId && row.dataset.kpiId.trim()) ? row.dataset.kpiId.trim() : generateUuidV4(),
+                name: row.querySelector('.kpi-name-input')?.value.trim() || '',
+                severity: row.querySelector('.kpi-severity-input')?.value || 'medium',
+                deductionPerPoint: Number(row.querySelector('.kpi-deduction-input')?.value) || 0
+            })).filter(k => k.name.length > 0);
 
-        const sev = kpi?.severity || 'medium';
-        row.innerHTML = `
-            <div class="sm:col-span-5">
-                <input type="text" required value="${escapeHtml(kpi?.name || '')}" placeholder="اسم المعيار (مثال: سرعة الاستجابة)" class="kpi-name-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold focus:outline-none focus:border-primary-500">
-            </div>
-            <div class="sm:col-span-3">
-                <select class="kpi-severity-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-primary-500">
-                    <option value="high" ${sev === 'high' ? 'selected' : ''}>عالي الخطورة</option>
-                    <option value="medium" ${sev === 'medium' ? 'selected' : ''}>متوسط الأهمية</option>
-                    <option value="low" ${sev === 'low' ? 'selected' : ''}>عادي / روتيني</option>
-                </select>
-            </div>
-            <div class="sm:col-span-3">
-                <input type="number" required min="0" step="0.01" value="${Number(kpi?.deductionPerPoint) || 0}" placeholder="خصم النقطة" class="kpi-deduction-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-primary-500">
-            </div>
-            <div class="sm:col-span-1 flex justify-end">
-                <button type="button" onclick="this.closest('.kpi-row')?.remove()" class="p-2 rounded-lg text-red-500 hover:bg-red-50 transition" title="حذف المعيار">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
-            </div>
-        `;
-        container.appendChild(row);
-        if (window.lucide) window.lucide.createIcons();
-    }
+            activeWorkspaceCurrency = currency;
+            localStorage.setItem(WORKSPACE_CURRENCY_KEY, currency);
+            syncWorkspaceCurrencySelectorUI();
 
-    // توليد UUID متوافق مع المتصفحات وحقول UUID في PostgreSQL
-    function generateUuidV4() {
-        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-            return window.crypto.randomUUID();
-        }
-        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-            const r = (Math.random() * 16) | 0;
-            const v = c === 'x' ? r : (r & 0x3) | 0x8;
-            return v.toString(16);
-        });
-    }
+            setLoadingOverlay(true, 'جاري حفظ بيانات الموظف والمعايير...');
+            try {
+                let targetEmpId = editId || generateUuidV4();
 
-    // حفظ الموظف ومعاييره في Supabase وتحديث الحالة المحلية
-    async function saveEmployeeWithKpis(event) {
-        event.preventDefault();
-        if (!currentUser) {
-            showToast('يرجى تسجيل الدخول أولاً', 'error');
-            return;
-        }
+                if (supabaseClient && currentUser.id !== 'host-local-session') {
+                    const empPayload = {
+                        id: targetEmpId,
+                        manager_id: currentUser.id,
+                        name,
+                        job_title: jobTitle,
+                        base_salary: baseSalary,
+                        currency
+                    };
 
-        const editId = document.getElementById('editEmpId')?.value || '';
-        const name = document.getElementById('empNameInput')?.value.trim() || '';
-        const jobTitle = document.getElementById('empTitleInput')?.value.trim() || '';
-        const baseSalary = Number(document.getElementById('empSalaryInput')?.value) || 0;
-        const currency = document.getElementById('empCurrencyInput')?.value || activeWorkspaceCurrency;
+                    const { data: upsertedEmp, error: empErr } = await supabaseClient
+                        .from('employees')
+                        .upsert(empPayload, { onConflict: 'id' })
+                        .select()
+                        .single();
 
-        if (!name) {
-            showToast('يرجى إدخال اسم الموظف', 'error');
-            return;
-        }
+                    if (empErr) throw empErr;
+                    if (upsertedEmp?.id) targetEmpId = upsertedEmp.id;
 
-        const rowEls = Array.from(document.querySelectorAll('#kpiRowsContainer .kpi-row'));
-        const draftKpis = rowEls.map(row => ({
-            id: (row.dataset.kpiId && row.dataset.kpiId.trim()) ? row.dataset.kpiId.trim() : generateUuidV4(),
-            name: row.querySelector('.kpi-name-input')?.value.trim() || '',
-            severity: row.querySelector('.kpi-severity-input')?.value || 'medium',
-            deductionPerPoint: Number(row.querySelector('.kpi-deduction-input')?.value) || 0
-        })).filter(k => k.name.length > 0);
+                    const { error: delKpiErr } = await supabaseClient
+                        .from('kpis')
+                        .delete()
+                        .eq('employee_id', targetEmpId)
+                        .eq('manager_id', currentUser.id);
+                    if (delKpiErr) throw delKpiErr;
 
-        activeWorkspaceCurrency = currency;
-        localStorage.setItem(WORKSPACE_CURRENCY_KEY, currency);
-        syncWorkspaceCurrencySelectorUI();
+                    if (draftKpis.length > 0) {
+                        const kpiRows = draftKpis.map(k => ({
+                            id: k.id,
+                            manager_id: currentUser.id,
+                            employee_id: targetEmpId,
+                            name: k.name,
+                            severity: k.severity,
+                            deduction_per_point: k.deductionPerPoint
+                        }));
+                        const { error: insKpiErr } = await supabaseClient.from('kpis').insert(kpiRows);
+                        if (insKpiErr) throw insKpiErr;
+                    }
+                }
 
-        setLoadingOverlay(true, 'جاري حفظ بيانات الموظف والمعايير...');
-        try {
-            let targetEmpId = editId || generateUuidV4();
-
-            if (supabaseClient && currentUser.id !== 'host-local-session') {
-                const empPayload = {
+                const updatedEmployeeObj = {
                     id: targetEmpId,
                     manager_id: currentUser.id,
                     name,
                     job_title: jobTitle,
                     base_salary: baseSalary,
-                    currency
+                    currency,
+                    kpis: draftKpis
                 };
 
-                const { data: upsertedEmp, error: empErr } = await supabaseClient
-                    .from('employees')
-                    .upsert(empPayload, { onConflict: 'id' })
-                    .select()
-                    .single();
-
-                if (empErr) throw empErr;
-                if (upsertedEmp?.id) targetEmpId = upsertedEmp.id;
-
-                const { error: delKpiErr } = await supabaseClient
-                    .from('kpis')
-                    .delete()
-                    .eq('employee_id', targetEmpId)
-                    .eq('manager_id', currentUser.id);
-                if (delKpiErr) throw delKpiErr;
-
-                if (draftKpis.length > 0) {
-                    const kpiRows = draftKpis.map(k => ({
-                        id: k.id,
-                        manager_id: currentUser.id,
-                        employee_id: targetEmpId,
-                        name: k.name,
-                        severity: k.severity,
-                        deduction_per_point: k.deductionPerPoint
-                    }));
-                    const { error: insKpiErr } = await supabaseClient.from('kpis').insert(kpiRows);
-                    if (insKpiErr) throw insKpiErr;
+                const existingIdx = employeesData.findIndex(e => e.id === targetEmpId);
+                if (existingIdx >= 0) {
+                    employeesData[existingIdx] = updatedEmployeeObj;
+                } else {
+                    employeesData.push(updatedEmployeeObj);
                 }
+
+                if (!selectedEmployeeId) {
+                    selectedEmployeeId = targetEmpId;
+                }
+
+                closeEmployeeModal();
+                populateReportEmployeeFilter();
+                renderEmployeesView();
+                renderDailyEvaluationView();
+                renderReports();
+                showToast(editId ? `تم تحديث بيانات "${name}" بنجاح` : `تمت إضافة الموظف "${name}" بنجاح`);
+            } catch (err) {
+                console.error('Save employee error:', err);
+                showToast(err.message || 'تعذر حفظ بيانات الموظف', 'error');
+            } finally {
+                setLoadingOverlay(false);
             }
-
-            const updatedEmployeeObj = {
-                id: targetEmpId,
-                manager_id: currentUser.id,
-                name,
-                job_title: jobTitle,
-                base_salary: baseSalary,
-                currency,
-                kpis: draftKpis
-            };
-
-            const existingIdx = employeesData.findIndex(e => e.id === targetEmpId);
-            if (existingIdx >= 0) {
-                employeesData[existingIdx] = updatedEmployeeObj;
-            } else {
-                employeesData.push(updatedEmployeeObj);
-            }
-
-            if (!selectedEmployeeId) {
-                selectedEmployeeId = targetEmpId;
-            }
-
-            closeEmployeeModal();
-            populateReportEmployeeFilter();
-            renderEmployeesView();
-            renderDailyEvaluationView();
-            renderReports();
-            showToast(editId ? `تم تحديث بيانات "${name}" بنجاح` : `تمت إضافة الموظف "${name}" بنجاح`);
-        } catch (err) {
-            console.error('Save employee error:', err);
-            showToast(err.message || 'تعذر حفظ بيانات الموظف', 'error');
-        } finally {
-            setLoadingOverlay(false);
         }
-    }
 
-    // حفظ التقييم اليومي في Supabase وتحديث الحالة المحلية
         async function saveDailyEvaluation() {
             const activeEmp = getSelectedEmployee();
             if (!activeEmp) {
@@ -2450,7 +2227,6 @@
             }
         }
 
-        // حذف موظف
         function deleteEmployee(empId, empName) {
             if (!currentUser) return;
             openConfirmModal(
@@ -2489,7 +2265,6 @@
             );
         }
 
-        // حساب وعرض تقرير الرواتب والخصومات والأداء
         function renderReports() {
             const tbody = document.getElementById('reportsTableBody');
             const startStr = document.getElementById('reportStartDate')?.value || '';
@@ -2581,7 +2356,6 @@
             document.getElementById('statTotalEvalDays').textContent = `(${totalEvalEntries} تقييم يومي)`;
         }
 
-        // تصدير ملخص الرواتب وسجل التقييمات اليومية التفصيلي إلى ملف Excel (.xlsx)
         function exportDetailedReportToExcel() {
             try {
                 if (!window.XLSX || typeof window.XLSX.utils?.book_new !== 'function') {
