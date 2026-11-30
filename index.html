@@ -1,0 +1,2526 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <title>نظام تقييم الموظفين وإدارة مؤشرات الأداء (KPIs)</title>
+
+    <!-- استيراد خط Tajawal و Cairo من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- استيراد Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- استيراد أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- استيراد مكتبة Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- استيراد مكتبة SheetJS لتصدير ملفات Excel حقيقية -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'Cairo', 'sans-serif'],
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Cairo', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .rating-btn {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .rating-btn:active {
+            transform: scale(0.92);
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-primary-600 selection:text-white">
+
+    <!-- ===================================================================== -->
+    <!-- شاشة التحميل الأولية (Loading Overlay)                                 -->
+    <!-- ===================================================================== -->
+    <div id="globalLoadingOverlay" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center text-white hidden">
+        <div class="w-12 h-12 border-4 border-primary-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p id="loadingOverlayText" class="text-sm font-bold text-slate-200">جاري الاتصال بقاعدة البيانات...</p>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- شاشة تسجيل الدخول وإنشاء حساب لمديري الفرق (Auth Screen)             -->
+    <!-- ===================================================================== -->
+    <div id="authScreen" class="min-h-screen flex flex-col justify-center items-center px-4 py-10 bg-gradient-to-br from-slate-900 via-slate-800 to-primary-950">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden">
+            <div class="bg-slate-900 text-white p-6 text-center relative">
+                <div class="w-14 h-14 rounded-2xl bg-primary-600 mx-auto flex items-center justify-center shadow-lg shadow-primary-600/30 mb-3">
+                    <i data-lucide="bar-chart-3" class="w-7 h-7 text-white"></i>
+                </div>
+                <h1 class="text-xl font-extrabold">منظومة تقييم الأداء (KPIs)</h1>
+                <p class="text-xs text-slate-400 mt-1">نظام إدارة الفرق والموظفين والرواتب اليومية</p>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                    <button type="button" id="authModeLoginBtn" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition">
+                        تسجيل الدخول
+                    </button>
+                    <button type="button" id="authModeSignupBtn" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+                        حساب مدير فريق جديد
+                    </button>
+                </div>
+
+                <div id="authFeedbackBox" class="hidden rounded-xl p-3 text-xs font-bold"></div>
+
+                <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">البريد الإلكتروني</label>
+                        <input type="email" id="loginEmail" required placeholder="manager@company.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور</label>
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <button type="submit" class="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-md shadow-primary-600/20 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>دخول إلى لوحة الفريق</span>
+                    </button>
+                </form>
+
+                <form id="signupForm" onsubmit="handleSignupSubmit(event)" class="space-y-3.5 hidden">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل للمدير *</label>
+                        <input type="text" id="signupFullName" required placeholder="مثال: محمد حسن" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم فريق العمل *</label>
+                        <input type="text" id="signupTeamName" required placeholder="مثال: فريق المبيعات والتشغيل" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني *</label>
+                        <input type="email" id="signupEmail" required placeholder="lead@company.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور (6 أحرف فأكثر) *</label>
+                        <input type="password" id="signupPassword" required minlength="6" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <button type="submit" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>إنشاء حساب الفريق والبدء</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- التطبيق الرئيسي بعد تسجيل الدخول (Main App Shell)                      -->
+    <!-- ===================================================================== -->
+    <div id="mainAppShell" class="min-h-screen flex flex-col hidden">
+
+        <!-- شريط التنقل العلوي -->
+        <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 lg:h-20 gap-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="bg-primary-600 p-2.5 rounded-xl shadow-inner flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="bar-chart-3" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">منظومة تقييم الأداء (KPIs)</h1>
+                                    <span id="headerTeamBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary-500/20 text-primary-300 border border-primary-500/30 truncate">
+                                        فريق العمل
+                                    </span>
+                                    <span id="headerAdminBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                                        مدير عام (ADMIN)
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-400 truncate">
+                                    المدير: <span id="headerManagerName" class="text-slate-200 font-semibold">-</span> • <span id="headerManagerEmail" class="text-slate-400">-</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 lg:hidden">
+                            <button type="button" onclick="syncAllDataFromCloud(true)" title="مزامنة البيانات" class="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="handleLogout()" title="تسجيل الخروج" class="p-2 rounded-xl bg-red-500/15 text-red-300 hover:bg-red-500/25 border border-red-500/30">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-3">
+                        <nav id="managerNavTabs" class="flex bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 w-full sm:w-auto overflow-x-auto">
+                            <button type="button" onclick="switchTab('daily')" id="tab-btn-daily" class="tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-all bg-primary-600 text-white shadow">
+                                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                                <span>التقييم اليومي</span>
+                            </button>
+                            <button type="button" onclick="switchTab('employees')" id="tab-btn-employees" class="tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                                <span>الموظفون والمعايير</span>
+                            </button>
+                            <button type="button" onclick="switchTab('reports')" id="tab-btn-reports" class="tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                <span>التقارير والرواتب</span>
+                            </button>
+                            <button type="button" onclick="switchTab('host')" id="tab-btn-host" style="display: none;" class="tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold text-amber-300 hover:text-amber-200 hover:bg-amber-950/50 transition-all">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                <span>لوحة الهوست</span>
+                            </button>
+                        </nav>
+
+                        <div id="currencyControlWrapper" class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-xl">
+                            <i data-lucide="coins" class="w-4 h-4 text-emerald-400"></i>
+                            <select id="workspaceCurrencySelect" onchange="handleWorkspaceCurrencyChange(this.value)" title="تغيير العملة" class="bg-transparent text-slate-100 text-xs font-bold focus:outline-none cursor-pointer">
+                                <option value="ر.س" class="bg-slate-900">ر.س</option>
+                                <option value="ج.م" class="bg-slate-900">ج.م</option>
+                                <option value="د.إ" class="bg-slate-900">د.إ</option>
+                                <option value="د.ك" class="bg-slate-900">د.ك</option>
+                                <option value="$" class="bg-slate-900">$</option>
+                            </select>
+                        </div>
+
+                        <div id="adminTeamFilterWrapper" class="hidden items-center gap-1.5 bg-amber-950/60 border border-amber-500/30 px-2.5 py-1.5 rounded-xl">
+                            <i data-lucide="filter" class="w-4 h-4 text-amber-400"></i>
+                            <select id="adminTeamFilterSelect" onchange="handleAdminTeamFilterChange(this.value)" class="bg-transparent text-amber-200 text-xs font-bold focus:outline-none cursor-pointer">
+                                <option value="all" class="bg-slate-900">كل الفرق</option>
+                            </select>
+                        </div>
+
+                        <div class="hidden lg:flex items-center gap-2">
+                            <button type="button" onclick="syncAllDataFromCloud(true)" title="مزامنة البيانات الآن" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="handleLogout()" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 text-xs font-bold flex items-center gap-1.5 transition">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                                <span>خروج</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- الحاوية الرئيسية للمحتوى -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+            <!-- =============================================================== -->
+            <!-- التبويب الأول: التقييم اليومي (Daily Evaluation)                  -->
+            <!-- =============================================================== -->
+            <section id="view-daily" class="space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="calendar-check" class="w-5 h-5 text-primary-600"></i>
+                                <span>تسجيل التقييم اليومي للأداء</span>
+                            </h2>
+                            <p class="text-sm text-slate-500 mt-0.5">اختر التاريخ والموظف لتقييم بنود الأداء من 1 إلى 5 واحتساب الخصومات تلقائياً</p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                            <button type="button" onclick="changeEvalDate(-1)" title="اليوم السابق" class="p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                            <div class="flex items-center gap-2 px-2">
+                                <i data-lucide="calendar" class="w-4 h-4 text-primary-600"></i>
+                                <input type="date" id="evalDateInput" onchange="handleDateChange()" class="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer">
+                            </div>
+                            <button type="button" onclick="changeEvalDate(1)" title="اليوم التالي" class="p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="setTodayDate()" class="text-xs font-bold px-3 py-2 rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100 transition">
+                                اليوم
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                                اختر الموظف للتقييم (<span id="dailyEvalProgressText">0/0</span> تم تقييمهم في هذا التاريخ)
+                            </span>
+                        </div>
+                        <div id="dailyEmployeeSelector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 space-y-4">
+                        <div id="dailyKpiListContainer" class="space-y-4"></div>
+
+                        <div id="dailyNotesCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 hidden">
+                            <label for="dailyNotesInput" class="block text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
+                                <i data-lucide="message-square-plus" class="w-4 h-4 text-primary-600"></i>
+                                <span>ملاحظات المدير لليوم (اختياري)</span>
+                            </label>
+                            <textarea id="dailyNotesInput" rows="2" placeholder="أضف أي ملاحظات حول أداء الموظف، أسباب الخصم، أو إشادة بالتميز..." class="w-full rounded-xl border border-slate-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-1">
+                        <div id="dailySummaryCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sticky top-24 hidden">
+                            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                                <div>
+                                    <span class="text-xs text-slate-400 block">ملخص تقييم اليوم</span>
+                                    <h3 id="summaryEmpName" class="text-lg font-bold text-slate-800">-</h3>
+                                </div>
+                                <span id="summaryStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                                    قيد التقييم
+                                </span>
+                            </div>
+
+                            <div class="py-4 space-y-3.5">
+                                <div class="flex justify-between items-center text-sm">
+                                    <span class="text-slate-500">إجمالي النقاط المحققة:</span>
+                                    <span class="font-bold text-slate-800"><span id="sumEarnedPoints">0</span> / <span id="sumMaxPoints">0</span></span>
+                                </div>
+
+                                <div class="flex justify-between items-center text-sm">
+                                    <span class="text-slate-500">نسبة الأداء لليوم:</span>
+                                    <span id="sumPerformancePct" class="font-bold text-emerald-600">100%</span>
+                                </div>
+
+                                <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                                    <div id="sumPerformanceBar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 100%"></div>
+                                </div>
+
+                                <div class="flex justify-between items-center text-sm pt-2 border-t border-slate-100">
+                                    <span class="text-slate-500">النقاط المفقودة:</span>
+                                    <span id="sumLostPoints" class="font-bold text-amber-600">0 نقطة</span>
+                                </div>
+
+                                <div class="bg-red-50/80 border border-red-100 rounded-xl p-3.5 flex justify-between items-center">
+                                    <div>
+                                        <span class="text-xs font-bold text-red-800 block">إجمالي خصم اليوم</span>
+                                        <span class="text-[11px] text-red-600">يُخصم من الراتب الشهري</span>
+                                    </div>
+                                    <div class="text-left">
+                                        <span id="sumTotalDeduction" class="text-xl font-extrabold text-red-600">0</span>
+                                        <span id="sumCurrencyLabel" class="text-xs font-bold text-red-600">ر.س</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-2 space-y-2.5">
+                                <button type="button" onclick="saveDailyEvaluation()" class="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-md shadow-primary-600/20 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                                    <i data-lucide="save" class="w-5 h-5"></i>
+                                    <span>حفظ تقييم اليوم في السحابة</span>
+                                </button>
+                                <button type="button" onclick="resetCurrentDayForm()" class="w-full py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl transition">
+                                    إعادة تعيين الدرجات (5/5 للكل)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- التبويب الثاني: إدارة الموظفين ومؤشرات الأداء (Employees & KPIs) -->
+            <!-- =============================================================== -->
+            <section id="view-employees" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="user-cog" class="w-5 h-5 text-primary-600"></i>
+                            <span>إدارة الموظفين ومؤشرات الأداء (KPIs)</span>
+                        </h2>
+                        <p class="text-sm text-slate-500 mt-0.5">أضف موظفي فريقك وحدد رواتبهم وعملتهم ومعايير التقييم وقيمة الخصم لكل نقطة مفقودة</p>
+                    </div>
+                    <button type="button" onclick="openEmployeeModal()" class="px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold rounded-xl shadow-sm flex items-center gap-2 transition">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>إضافة موظف جديد</span>
+                    </button>
+                </div>
+
+                <div id="employeesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- التبويب الثالث: التقارير وكشوف الرواتب وتصدير الإكسل             -->
+            <!-- =============================================================== -->
+            <section id="view-reports" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="file-bar-chart-2" class="w-5 h-5 text-primary-600"></i>
+                                <span>تقارير الأداء وكشوف الرواتب</span>
+                            </h2>
+                            <p class="text-sm text-slate-500 mt-0.5">مراجعة ملخص الخصومات والرواتب المستحقة وتصدير التقرير التفصيلي بصيغة Excel</p>
+                        </div>
+
+                        <button type="button" onclick="exportToExcel()" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                            <i data-lucide="download" class="w-5 h-5"></i>
+                            <span>تصدير تقرير Excel (.xlsx)</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5">اختر الشهر (اختيار سريع)</label>
+                            <input type="month" id="reportMonthFilter" onchange="handleReportMonthChange()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5">من تاريخ</label>
+                            <input type="date" id="reportStartDate" onchange="renderReports()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5">إلى تاريخ</label>
+                            <input type="date" id="reportEndDate" onchange="renderReports()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5">تصفية حسب الموظف</label>
+                            <select id="reportEmployeeFilter" onchange="renderReports()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium bg-white focus:outline-none focus:border-primary-500">
+                                <option value="all">جميع الموظفين</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-400">إجمالي الرواتب الأساسية</span>
+                            <div class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                                <i data-lucide="wallet" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1.5">
+                            <span id="statTotalBaseSalary" class="text-2xl font-extrabold text-slate-800">0</span>
+                            <span class="text-xs font-bold text-slate-500 report-currency-unit"></span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-400">إجمالي الخصومات للفترة</span>
+                            <div class="p-2 bg-red-50 text-red-600 rounded-lg">
+                                <i data-lucide="trending-down" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1.5">
+                            <span id="statTotalDeductions" class="text-2xl font-extrabold text-red-600">0</span>
+                            <span class="text-xs font-bold text-red-500 report-currency-unit"></span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-400">صافي الرواتب المستحقة</span>
+                            <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                                <i data-lucide="banknote" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1.5">
+                            <span id="statNetSalaries" class="text-2xl font-extrabold text-emerald-600">0</span>
+                            <span class="text-xs font-bold text-emerald-600 report-currency-unit"></span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-400">متوسط نسبة الأداء العام</span>
+                            <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                                <i data-lucide="award" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-1.5">
+                            <span id="statAvgPerformance" class="text-2xl font-extrabold text-indigo-600">0%</span>
+                            <span id="statTotalEvalDays" class="text-xs text-slate-400">(0 تقييم يومي)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-800">كشف الرواتب وملخص التقييمات</h3>
+                        <span class="text-xs text-slate-400">اضغط على "السجل اليومي" لعرض تفاصيل كل يوم</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+                                    <th class="py-3.5 px-4">الموظف</th>
+                                    <th class="py-3.5 px-4">الراتب الأساسي</th>
+                                    <th class="py-3.5 px-4 text-center">أيام التقييم</th>
+                                    <th class="py-3.5 px-4 text-center">متوسط الأداء</th>
+                                    <th class="py-3.5 px-4 text-center">نقاط مفقودة</th>
+                                    <th class="py-3.5 px-4">إجمالي الخصومات</th>
+                                    <th class="py-3.5 px-4">صافي الراتب</th>
+                                    <th class="py-3.5 px-4 text-center">التفاصيل</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- التبويب الرابع: لوحة الهوست (Host Control Panel)                -->
+            <!-- =============================================================== -->
+            <section id="view-host" class="hidden space-y-6">
+                <div class="bg-slate-900 text-white rounded-2xl shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-5 h-5 text-amber-400"></i>
+                            <span>لوحة تحكم الهوست الرئيسية</span>
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-1">
+                            إدارة حسابات المستخدمين فقط: عرض بيانات كل مستخدم والبريد الإلكتروني وكلمة المرور وإضافة أو حذف المستخدمين.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openHostAddUserModal()" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-extrabold rounded-xl flex items-center gap-1.5 transition">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>إضافة مستخدم</span>
+                        </button>
+                        <button type="button" onclick="syncAllDataFromCloud(true)" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold rounded-xl flex items-center gap-2 transition">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span>تحديث القائمة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-800">بيانات المستخدمين المسجلين</h3>
+                        <span id="hostAccountsCount" class="text-xs font-bold text-slate-500">0 مستخدم</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500">
+                                    <th class="py-3 px-4">اسم المستخدم</th>
+                                    <th class="py-3 px-4">الفريق / القسم</th>
+                                    <th class="py-3 px-4">البريد الإلكتروني</th>
+                                    <th class="py-3 px-4">كلمة المرور</th>
+                                    <th class="py-3 px-4 text-center">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hostAccountsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- ================================================================= -->
+        <!-- النوافذ المنبثقة (Modals)                                         -->
+        <!-- ================================================================= -->
+
+        <!-- 0. نافذة إضافة مستخدم جديد من لوحة الهوست -->
+        <div id="hostAddUserModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+                <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                    <h3 class="text-base font-bold flex items-center gap-2">
+                        <i data-lucide="user-plus" class="w-5 h-5 text-emerald-400"></i>
+                        <span>إضافة مستخدم جديد</span>
+                    </h3>
+                    <button type="button" onclick="closeHostAddUserModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <form id="hostAddUserForm" onsubmit="handleHostCreateUser(event)" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل للمستخدم *</label>
+                        <input type="text" id="hostNewUserName" required placeholder="مثال: أحمد علي" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم الفريق *</label>
+                        <input type="text" id="hostNewUserTeam" required placeholder="مثال: فريق خدمة العملاء" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني *</label>
+                        <input type="email" id="hostNewUserEmail" required placeholder="user@company.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور (6 أحرف فأكثر) *</label>
+                        <input type="text" id="hostNewUserPassword" required minlength="6" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div class="pt-2 flex items-center justify-end gap-2">
+                        <button type="button" onclick="closeHostAddUserModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100">
+                            إلغاء
+                        </button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+                            حفظ وإضافة المستخدم
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 1. نافذة إضافة / تعديل موظف ومعاييره -->
+        <div id="employeeModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+                <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                    <h3 id="empModalTitle" class="text-lg font-bold flex items-center gap-2">
+                        <i data-lucide="user-plus" class="w-5 h-5 text-primary-400"></i>
+                        <span>إضافة موظف جديد</span>
+                    </h3>
+                    <button type="button" onclick="closeEmployeeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="p-6 overflow-y-auto space-y-5 flex-grow">
+                    <input type="hidden" id="editEmpId">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="sm:col-span-2 lg:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم الموظف *</label>
+                            <input type="text" id="empNameInput" placeholder="مثال: أحمد محمود" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">المسمى الوظيفي</label>
+                            <input type="text" id="empRoleInput" placeholder="مثال: أخصائي مبيعات" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-primary-500">
+                        </div>
+                        <div class="sm:col-span-1 lg:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">الراتب الأساسي الشهري</label>
+                            <input type="number" id="empSalaryInput" min="0" step="50" placeholder="5000" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:outline-none focus:border-primary-500">
+                        </div>
+                        <div class="sm:col-span-1 lg:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">العملة</label>
+                            <select id="empCurrencyInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold bg-white focus:outline-none focus:border-primary-500">
+                                <option value="ر.س">ر.س</option>
+                                <option value="ج.م">ج.م</option>
+                                <option value="د.إ">د.إ</option>
+                                <option value="د.ك">د.ك</option>
+                                <option value="$">$</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h4 class="text-sm font-extrabold text-slate-800">أوجه التقييم (KPIs) وقيمة الخصم</h4>
+                                <p class="text-xs text-slate-500">كل درجة تقل عن 5 في التقييم اليومي تُخصم بقيمة النقطة المحددة</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="addTemplateKpis()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition">
+                                    + معايير قياسية
+                                </button>
+                                <button type="button" onclick="addKpiRowToModal()" class="px-3 py-1.5 bg-primary-50 hover:bg-primary-100 text-primary-700 text-xs font-bold rounded-lg flex items-center gap-1 transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    <span>بند جديد</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="modalKpiList" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeEmployeeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-100 transition">
+                        إلغاء
+                    </button>
+                    <button type="button" onclick="saveEmployeeForm()" class="px-6 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition">
+                        حفظ البيانات
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. نافذة عرض السجل اليومي التفصيلي لموظف -->
+        <div id="detailsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+                <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                    <div>
+                        <h3 id="detailsModalTitle" class="text-lg font-bold">سجل التقييمات اليومية</h3>
+                        <p id="detailsModalSubtitle" class="text-xs text-slate-400">تفاصيل الدرجات والخصومات حسب التاريخ</p>
+                    </div>
+                    <button type="button" onclick="closeDetailsModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div id="detailsModalBody" class="p-6 overflow-y-auto space-y-4 flex-grow bg-slate-50"></div>
+
+                <div class="px-6 py-3 bg-white border-t border-slate-200 flex justify-end">
+                    <button type="button" onclick="closeDetailsModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-700 transition">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. نافذة تأكيد مخصصة -->
+        <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+                <div class="flex items-center gap-3 text-amber-600">
+                    <div class="p-2.5 bg-amber-100 rounded-xl">
+                        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                    </div>
+                    <h3 id="confirmModalTitle" class="text-lg font-bold text-slate-800">تأكيد الإجراء</h3>
+                </div>
+                <p id="confirmModalMessage" class="text-sm text-slate-600 leading-relaxed">هل أنت متأكد؟</p>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 transition">
+                        إلغاء
+                    </button>
+                    <button type="button" id="confirmModalActionBtn" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700 transition">
+                        نعم، تنفيذ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار عائم (Toast Notification) -->
+    <div id="toastNotification" class="fixed bottom-5 left-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3">
+            <div id="toastIcon" class="text-emerald-400">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+            <span id="toastMessage" class="text-sm font-medium">تم الحفظ بنجاح</span>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://nywjminpzurglparbdkf.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_OKXF201tIbUlXqK8VG85Mw_KIxXM03B';
+        const HOST_CREDENTIALS_VAULT_KEY = 'kpi_host_credentials_vault_v1';
+        const WORKSPACE_CURRENCY_KEY = 'kpi_workspace_currency_v1';
+        const HOST_EMAIL_IDENTIFIERS = ['mohamed.gta.rocky@gmail.com', 'host@kpi.local'];
+
+        let supabaseClient = null;
+        let currentUser = null;
+        let currentProfile = null;
+        let allProfiles = [];
+        let selectedAdminManagerFilter = 'all';
+        let activeWorkspaceCurrency = localStorage.getItem(WORKSPACE_CURRENCY_KEY) || 'ر.س';
+
+        let employeesData = [];
+        let evaluationsMap = {};
+
+        let selectedEvalDate = getTodayStr();
+        let selectedEmployeeId = null;
+        let currentDraftScores = {};
+
+        const SEVERITY_CONFIG = {
+            high: { label: 'عالي الخطورة', badgeClass: 'bg-red-100 text-red-700 border-red-200', dotClass: 'bg-red-500' },
+            medium: { label: 'متوسط الأهمية', badgeClass: 'bg-amber-100 text-amber-800 border-amber-200', dotClass: 'bg-amber-500' },
+            low: { label: 'عادي / روتيني', badgeClass: 'bg-blue-100 text-blue-700 border-blue-200', dotClass: 'bg-blue-500' }
+        };
+
+        function isHostUser() {
+            const email = (currentUser?.email || '').trim().toLowerCase();
+            if (!email || !HOST_EMAIL_IDENTIFIERS.includes(email)) return false;
+            if (currentProfile && currentProfile.role && currentProfile.role !== 'admin') return false;
+            return true;
+        }
+
+        function enforceNonHostPrivacy() {
+            if (isHostUser()) return;
+            const hostBtn = document.getElementById('tab-btn-host');
+            if (hostBtn) {
+                hostBtn.style.display = 'none';
+                hostBtn.remove();
+            }
+            document.getElementById('view-host')?.remove();
+            document.getElementById('hostAddUserModal')?.remove();
+            document.getElementById('headerAdminBadge')?.classList.add('hidden');
+            document.getElementById('adminTeamFilterWrapper')?.classList.add('hidden');
+        }
+
+        function setTabVisibilityForRole(hostMode) {
+            const managerTabIds = ['tab-btn-daily', 'tab-btn-employees', 'tab-btn-reports'];
+            managerTabIds.forEach(id => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.style.display = hostMode ? 'none' : '';
+            });
+
+            const hostBtn = document.getElementById('tab-btn-host');
+            if (hostBtn) {
+                hostBtn.style.display = hostMode ? '' : 'none';
+            }
+        }
+
+        function writeHostVault(vaultObj) {
+            localStorage.setItem(HOST_CREDENTIALS_VAULT_KEY, JSON.stringify(vaultObj || {}));
+        }
+
+        // قراءة بيانات الحسابات المحفوظة للهوست بأمان من localStorage
+        function readHostVault() {
+            try {
+                const raw = localStorage.getItem(HOST_CREDENTIALS_VAULT_KEY);
+                if (!raw) return {};
+                const parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (err) {
+                console.warn('Error reading host vault from localStorage:', err);
+                return {};
+            }
+        }
+
+        function recordAccountInHostVault(email, password, fullName = '', teamName = '', profileId = '') {
+            if (!email) return;
+            const key = email.trim().toLowerCase();
+            if (HOST_EMAIL_IDENTIFIERS.includes(key)) return;
+            const vault = readHostVault();
+            const prev = vault[key] || {};
+            vault[key] = {
+                id: profileId || prev.id || '',
+                email: email.trim(),
+                password: password || prev.password || '',
+                full_name: fullName || prev.full_name || email.split('@')[0],
+                team_name: teamName || prev.team_name || 'فريق العمل',
+                updated_at: new Date().toISOString()
+            };
+            writeHostVault(vault);
+        }
+
+        function removeAccountFromHostVaultByEmail(email) {
+            if (!email) return;
+            const key = email.trim().toLowerCase();
+            const vault = readHostVault();
+            if (vault[key]) {
+                delete vault[key];
+                writeHostVault(vault);
+            }
+        }
+
+        function pruneStaleVaultEntriesAgainstProfiles(profilesList) {
+            const vault = readHostVault();
+            const validIds = new Set((profilesList || []).map(p => String(p.id)));
+            let changed = false;
+
+            Object.keys(vault).forEach(key => {
+                const entry = vault[key];
+                if (entry?.id && !validIds.has(String(entry.id))) {
+                    delete vault[key];
+                    changed = true;
+                }
+            });
+
+            if (changed) writeHostVault(vault);
+            return vault;
+        }
+
+        function initSupabaseClient() {
+            try {
+                if (window.supabase && typeof window.supabase.createClient === 'function') {
+                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                } else {
+                    supabaseClient = null;
+                }
+            } catch (err) {
+                console.error('Supabase init error:', err);
+                supabaseClient = null;
+            }
+        }
+
+        function syncWorkspaceCurrencySelectorUI() {
+            const sel = document.getElementById('workspaceCurrencySelect');
+            if (sel) sel.value = activeWorkspaceCurrency;
+            const empCurr = document.getElementById('empCurrencyInput');
+            if (empCurr && !document.getElementById('editEmpId')?.value) {
+                empCurr.value = activeWorkspaceCurrency;
+            }
+        }
+
+        async function handleWorkspaceCurrencyChange(newCurrency) {
+            if (!newCurrency) return;
+            activeWorkspaceCurrency = newCurrency;
+            localStorage.setItem(WORKSPACE_CURRENCY_KEY, newCurrency);
+            employeesData = employeesData.map(emp => ({ ...emp, currency: newCurrency }));
+
+            if (supabaseClient && currentUser) {
+                try {
+                    let empUpdateQuery = supabaseClient.from('employees').update({ currency: newCurrency });
+                    if (!isHostUser()) {
+                        empUpdateQuery = empUpdateQuery.eq('manager_id', currentUser.id);
+                    } else if (selectedAdminManagerFilter !== 'all') {
+                        empUpdateQuery = empUpdateQuery.eq('manager_id', selectedAdminManagerFilter);
+                    }
+                    await empUpdateQuery;
+                } catch (err) {
+                    console.warn('Currency bulk update warning:', err);
+                }
+            }
+
+            renderDailyEvaluationView();
+            renderEmployeesView();
+            renderReports();
+            if (isHostUser()) renderHostDashboard();
+            showToast(`تم تغيير العملة إلى (${newCurrency})`);
+        }
+
+        async function checkAuthSessionAndBoot() {
+            initSupabaseClient();
+            syncWorkspaceCurrencySelectorUI();
+
+            const authScreen = document.getElementById('authScreen');
+            const mainAppShell = document.getElementById('mainAppShell');
+            ['employeeModal', 'detailsModal', 'confirmModal', 'hostAddUserModal'].forEach(id => {
+                document.getElementById(id)?.classList.add('hidden');
+            });
+
+            if (!supabaseClient) {
+                authScreen?.classList.remove('hidden');
+                mainAppShell?.classList.add('hidden');
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient.auth.getSession();
+                if (error) throw error;
+
+                if (data && data.session && data.session.user) {
+                    currentUser = data.session.user;
+                    await onAuthenticatedSessionReady();
+                } else {
+                    currentUser = null;
+                    currentProfile = null;
+                    authScreen?.classList.remove('hidden');
+                    mainAppShell?.classList.add('hidden');
+                }
+            } catch (err) {
+                console.error('Session check failed:', err);
+                authScreen?.classList.remove('hidden');
+                mainAppShell?.classList.add('hidden');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const dateInput = document.getElementById('evalDateInput');
+            if (dateInput) dateInput.value = selectedEvalDate;
+
+            const monthFilter = document.getElementById('reportMonthFilter');
+            if (monthFilter) monthFilter.value = getCurrentYearMonth();
+            handleReportMonthChange();
+
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+
+            await checkAuthSessionAndBoot();
+        });
+
+        function switchAuthMode(mode = 'login') {
+            const isLogin = mode === 'login';
+            const loginBtn = document.getElementById('authModeLoginBtn');
+            const signupBtn = document.getElementById('authModeSignupBtn');
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const feedbackBox = document.getElementById('authFeedbackBox');
+
+            if (feedbackBox) {
+                feedbackBox.classList.add('hidden');
+                feedbackBox.textContent = '';
+            }
+
+            if (loginBtn) {
+                loginBtn.className = isLogin
+                    ? 'py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition'
+                    : 'py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition';
+            }
+
+            if (signupBtn) {
+                signupBtn.className = !isLogin
+                    ? 'py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition'
+                    : 'py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition';
+            }
+
+            loginForm?.classList.toggle('hidden', !isLogin);
+            signupForm?.classList.toggle('hidden', isLogin);
+        }
+
+        function showAuthFeedback(message, type = 'error') {
+            const box = document.getElementById('authFeedbackBox');
+            if (!box) return;
+            box.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+            if (type === 'error') {
+                box.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+            } else {
+                box.classList.add('bg-emerald-50', 'text-emerald-700', 'border', 'border-emerald-200');
+            }
+            box.textContent = message;
+        }
+
+        async function handleLoginSubmit(event) {
+            event.preventDefault();
+            initSupabaseClient();
+            if (!supabaseClient) {
+                showAuthFeedback('تعذر الاتصال بخدمة المصادقة.', 'error');
+                return;
+            }
+
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const normalizedEmail = email.toLowerCase();
+
+            setLoadingOverlay(true, 'جاري تسجيل الدخول...');
+            try {
+                let authUser = null;
+                let authProfile = null;
+
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (!error && data?.user) {
+                    authUser = data.user;
+                } else if (HOST_EMAIL_IDENTIFIERS.includes(normalizedEmail)) {
+                    const { data: signUpData } = await supabaseClient.auth.signUp({
+                        email,
+                        password,
+                        options: {
+                            data: {
+                                full_name: 'الهوست الرئيسي',
+                                team_name: 'إدارة الهوست العامة'
+                            }
+                        }
+                    });
+                    if (signUpData?.user) authUser = signUpData.user;
+                } else if (error) {
+                    throw error;
+                }
+
+                if (!authUser && HOST_EMAIL_IDENTIFIERS.includes(normalizedEmail)) {
+                    authUser = {
+                        id: 'host-local-session',
+                        email,
+                        user_metadata: { full_name: 'الهوست الرئيسي', team_name: 'إدارة الهوست العامة' }
+                    };
+                    authProfile = {
+                        id: 'host-local-session',
+                        full_name: 'الهوست الرئيسي',
+                        team_name: 'إدارة الهوست العامة',
+                        role: 'admin'
+                    };
+                }
+
+                if (!authUser) {
+                    throw new Error('تعذر تسجيل الدخول، تحقق من البريد وكلمة المرور.');
+                }
+
+                currentUser = authUser;
+                if (authProfile) currentProfile = authProfile;
+                recordAccountInHostVault(
+                    email,
+                    password,
+                    authProfile?.full_name || authUser?.user_metadata?.full_name || 'مدير فريق',
+                    authProfile?.team_name || authUser?.user_metadata?.team_name || 'فريق العمل'
+                );
+                await onAuthenticatedSessionReady();
+                showToast('تم تسجيل الدخول بنجاح');
+            } catch (err) {
+                console.error('Login error:', err);
+                showAuthFeedback(err.message || 'تعذر تسجيل الدخول، تحقق من البريد وكلمة المرور.', 'error');
+            } finally {
+                setLoadingOverlay(false);
+            }
+        }
+
+        async function handleSignupSubmit(event) {
+            event.preventDefault();
+            initSupabaseClient();
+            if (!supabaseClient) {
+                showAuthFeedback('تعذر الاتصال بخدمة المصادقة.', 'error');
+                return;
+            }
+
+            const fullName = document.getElementById('signupFullName').value.trim();
+            const teamName = document.getElementById('signupTeamName').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value;
+
+            setLoadingOverlay(true, 'جاري إنشاء حساب مدير الفريق...');
+            try {
+                const { data, error } = await supabaseClient.auth.signUp({
+                    email,
+                    password,
+                    options: { data: { full_name: fullName, team_name: teamName } }
+                });
+                if (error) throw error;
+
+                recordAccountInHostVault(email, password, fullName, teamName, data?.user?.id || '');
+
+                if (data.session && data.user) {
+                    currentUser = data.user;
+                    await ensureProfileExists(data.user, fullName, teamName);
+                    await onAuthenticatedSessionReady();
+                    showToast('تم إنشاء حساب الفريق وتسجيل الدخول بنجاح');
+                } else {
+                    showAuthFeedback('تم إنشاء الحساب! إذا كان تأكيد البريد مفعلاً فقم بتأكيده ثم سجل الدخول.', 'success');
+                    switchAuthMode('login');
+                }
+            } catch (err) {
+                console.error('Signup error:', err);
+                showAuthFeedback(err.message || 'حدث خطأ أثناء إنشاء الحساب.', 'error');
+            } finally {
+                setLoadingOverlay(false);
+            }
+        }
+
+        async function ensureProfileExists(user, fullName = '', teamName = '') {
+            if (!user) return null;
+            const isHostEmail = HOST_EMAIL_IDENTIFIERS.includes((user.email || '').trim().toLowerCase());
+            const desiredRole = isHostEmail ? 'admin' : 'manager';
+
+            if (!supabaseClient || user.id === 'host-local-session') {
+                return {
+                    id: user.id,
+                    full_name: fullName || user.user_metadata?.full_name || (isHostEmail ? 'الهوست الرئيسي' : 'مدير فريق'),
+                    team_name: teamName || user.user_metadata?.team_name || (isHostEmail ? 'إدارة الهوست العامة' : 'فريق العمل'),
+                    role: desiredRole
+                };
+            }
+
+            const { data: existing, error: fetchErr } = await supabaseClient
+                .from('profiles')
+                .select('*')
+                .eq('id', user.id)
+                .maybeSingle();
+
+            if (!fetchErr && existing) {
+                if (isHostEmail && existing.role !== 'admin') {
+                    const { data: upgraded } = await supabaseClient
+                        .from('profiles')
+                        .update({ role: 'admin' })
+                        .eq('id', user.id)
+                        .select()
+                        .single();
+                    return upgraded || { ...existing, role: 'admin' };
+                }
+                return existing;
+            }
+
+            const metaName = fullName || user.user_metadata?.full_name || (isHostEmail ? 'الهوست الرئيسي' : user.email?.split('@')[0]) || 'مدير فريق';
+            const metaTeam = teamName || user.user_metadata?.team_name || (isHostEmail ? 'إدارة الهوست العامة' : 'فريق العمل');
+
+            const { data: inserted, error: insertErr } = await supabaseClient
+                .from('profiles')
+                .upsert({ id: user.id, full_name: metaName, team_name: metaTeam, role: desiredRole }, { onConflict: 'id' })
+                .select()
+                .single();
+
+            if (insertErr) {
+                console.warn('Profile upsert fallback:', insertErr);
+                return { id: user.id, full_name: metaName, team_name: metaTeam, role: desiredRole };
+            }
+            return inserted;
+        }
+
+        async function handleLogout() {
+            try {
+                if (supabaseClient) await supabaseClient.auth.signOut();
+            } catch (err) {
+                console.error('Logout error:', err);
+            } finally {
+                currentUser = null;
+                currentProfile = null;
+                allProfiles = [];
+                selectedAdminManagerFilter = 'all';
+                employeesData = [];
+                evaluationsMap = {};
+                selectedEmployeeId = null;
+                document.getElementById('mainAppShell')?.classList.add('hidden');
+                document.getElementById('authScreen')?.classList.remove('hidden');
+                switchAuthMode('login');
+            }
+        }
+
+        async function onAuthenticatedSessionReady() {
+            setLoadingOverlay(true, 'جاري تحميل البيانات...');
+            try {
+                currentProfile = await ensureProfileExists(currentUser);
+                const hostMode = isHostUser();
+
+                if (!hostMode) {
+                    enforceNonHostPrivacy();
+                } else {
+                    recordAccountInHostVault(
+                        currentUser?.email,
+                        '',
+                        currentProfile?.full_name,
+                        currentProfile?.team_name,
+                        currentProfile?.id
+                    );
+                }
+
+                updateHeaderProfileUI();
+                setTabVisibilityForRole(hostMode);
+
+                document.getElementById('currencyControlWrapper')?.classList.toggle('hidden', hostMode);
+                document.getElementById('adminTeamFilterWrapper')?.classList.add('hidden');
+
+                if (hostMode) {
+                    employeesData = [];
+                    evaluationsMap = {};
+                    selectedEmployeeId = null;
+                    ['view-daily', 'view-employees', 'view-reports'].forEach(id => {
+                        document.getElementById(id)?.classList.add('hidden');
+                    });
+                    await loadAdminProfilesList();
+                    renderHostDashboard();
+                } else {
+                    document.getElementById('headerAdminBadge')?.classList.add('hidden');
+                    await syncAllDataFromCloud(false);
+                }
+
+                document.getElementById('authScreen')?.classList.add('hidden');
+                document.getElementById('mainAppShell')?.classList.remove('hidden');
+                switchTab(hostMode ? 'host' : 'daily');
+            } catch (err) {
+                console.error('Session initialization error:', err);
+                showToast('تعذر تحميل بيانات الحساب', 'error');
+            } finally {
+                setLoadingOverlay(false);
+            }
+        }
+
+        function updateHeaderProfileUI() {
+            const nameEl = document.getElementById('headerManagerName');
+            const emailEl = document.getElementById('headerManagerEmail');
+            const teamBadge = document.getElementById('headerTeamBadge');
+
+            if (isHostUser()) {
+                if (nameEl) nameEl.textContent = 'حساب الهوست المستقل';
+                if (emailEl) emailEl.textContent = currentUser?.email || '';
+                if (teamBadge) teamBadge.textContent = 'إدارة المستخدمين';
+            } else {
+                if (nameEl) nameEl.textContent = currentProfile?.full_name || 'مدير الفريق';
+                if (emailEl) emailEl.textContent = currentUser?.email || '';
+                if (teamBadge) teamBadge.textContent = currentProfile?.team_name || 'فريق العمل';
+            }
+        }
+
+        async function loadAdminProfilesList() {
+            const badge = document.getElementById('headerAdminBadge');
+            if (badge) {
+                badge.textContent = 'HOST';
+                badge.classList.remove('hidden');
+            }
+
+            allProfiles = [];
+            if (supabaseClient && currentUser?.id !== 'host-local-session') {
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('profiles')
+                        .select('id, full_name, team_name, role')
+                        .neq('role', 'admin')
+                        .order('team_name', { ascending: true });
+
+                    if (!error && Array.isArray(data)) allProfiles = data;
+                } catch (err) {
+                    console.error('Error loading profiles:', err);
+                }
+            }
+
+            pruneStaleVaultEntriesAgainstProfiles(allProfiles);
+        }
+
+        async function handleAdminTeamFilterChange(managerId) {
+            selectedAdminManagerFilter = managerId || 'all';
+            await syncAllDataFromCloud(true);
+        }
+
+        function getEffectiveTargetManagerId() {
+            if (isHostUser() && selectedAdminManagerFilter !== 'all') return selectedAdminManagerFilter;
+            return currentUser?.id;
+        }
+
+        async function syncAllDataFromCloud(showNotification = false) {
+            if (!currentUser) return;
+            if (showNotification) setLoadingOverlay(true, 'جاري مزامنة البيانات...');
+
+            try {
+                if (isHostUser()) {
+                    await loadAdminProfilesList();
+                    renderHostDashboard();
+                    if (showNotification) showToast('تم تحديث قائمة المستخدمين');
+                    return;
+                }
+
+                if (!supabaseClient) {
+                    populateReportEmployeeFilter();
+                    renderDailyEvaluationView();
+                    renderEmployeesView();
+                    renderReports();
+                    return;
+                }
+
+                const [empRes, kpiRes, evalRes] = await Promise.all([
+                    supabaseClient.from('employees').select('*').eq('manager_id', currentUser.id).order('created_at', { ascending: true }),
+                    supabaseClient.from('kpis').select('*').eq('manager_id', currentUser.id).order('created_at', { ascending: true }),
+                    supabaseClient.from('daily_evaluations').select('*').eq('manager_id', currentUser.id).order('eval_date', { ascending: false })
+                ]);
+
+                if (empRes.error) throw empRes.error;
+                if (kpiRes.error) throw kpiRes.error;
+                if (evalRes.error) throw evalRes.error;
+
+                const kpisByEmployee = {};
+                (kpiRes.data || []).forEach(kpi => {
+                    if (!kpisByEmployee[kpi.employee_id]) kpisByEmployee[kpi.employee_id] = [];
+                    kpisByEmployee[kpi.employee_id].push({
+                        id: kpi.id,
+                        name: kpi.name,
+                        severity: kpi.severity || 'medium',
+                        deductionPerPoint: Number(kpi.deduction_per_point) || 0
+                    });
+                });
+
+                employeesData = (empRes.data || []).map(emp => ({
+                    id: emp.id,
+                    manager_id: emp.manager_id,
+                    name: emp.name,
+                    job_title: emp.job_title || '',
+                    base_salary: Number(emp.base_salary) || 0,
+                    currency: activeWorkspaceCurrency || emp.currency || 'ر.س',
+                    kpis: kpisByEmployee[emp.id] || []
+                }));
+
+                const rebuiltMap = {};
+                (evalRes.data || []).forEach(row => {
+                    const key = `${row.eval_date}_${row.employee_id}`;
+                    if (!rebuiltMap[key]) {
+                        rebuiltMap[key] = {
+                            eval_date: row.eval_date,
+                            employee_id: row.employee_id,
+                            manager_id: row.manager_id,
+                            scores: {},
+                            notes: row.notes || ''
+                        };
+                    }
+                    rebuiltMap[key].scores[row.kpi_id] = Number(row.score) || 5;
+                    if (row.notes && !rebuiltMap[key].notes) rebuiltMap[key].notes = row.notes;
+                });
+                evaluationsMap = rebuiltMap;
+
+                if (!employeesData.some(e => e.id === selectedEmployeeId)) {
+                    selectedEmployeeId = employeesData.length > 0 ? employeesData[0].id : null;
+                }
+
+                populateReportEmployeeFilter();
+                renderDailyEvaluationView();
+                renderEmployeesView();
+                renderReports();
+                if (isHostUser()) renderHostDashboard();
+
+                if (showNotification) showToast('تمت مزامنة البيانات بنجاح');
+            } catch (err) {
+                console.error('Sync failed:', err);
+                showToast(err.message || 'تعذر مزامنة البيانات من Supabase', 'error');
+            } finally {
+                if (showNotification) setLoadingOverlay(false);
+            }
+        }
+
+        function switchTab(tabName) {
+            const hostMode = isHostUser();
+            if (!hostMode) {
+                enforceNonHostPrivacy();
+                if (tabName === 'host') tabName = 'daily';
+            } else {
+                tabName = 'host';
+            }
+
+            setTabVisibilityForRole(hostMode);
+
+            ['daily', 'employees', 'reports', 'host'].forEach(name => {
+                const view = document.getElementById(`view-${name}`);
+                const btn = document.getElementById(`tab-btn-${name}`);
+                if (view) view.classList.toggle('hidden', name !== tabName);
+                if (btn) {
+                    const isHiddenByRole = (name === 'host' && !hostMode) || (name !== 'host' && hostMode);
+                    btn.style.display = isHiddenByRole ? 'none' : '';
+
+                    if (name === tabName) {
+                        btn.className = 'tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold transition-all bg-primary-600 text-white shadow';
+                    } else if (name === 'host') {
+                        btn.className = 'tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-bold text-amber-300 hover:text-amber-200 hover:bg-amber-950/50 transition-all';
+                    } else {
+                        btn.className = 'tab-btn flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all';
+                    }
+                }
+            });
+
+            if (tabName === 'daily') renderDailyEvaluationView();
+            if (tabName === 'employees') renderEmployeesView();
+            if (tabName === 'reports') {
+                populateReportEmployeeFilter();
+                renderReports();
+            }
+            if (tabName === 'host' && isHostUser()) renderHostDashboard();
+
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        const revealedHostPasswords = {};
+
+        function toggleHostPasswordVisibility(emailKey) {
+            if (!emailKey) return;
+            revealedHostPasswords[emailKey] = !revealedHostPasswords[emailKey];
+            renderHostDashboard();
+        }
+
+        function buildHostAccountsList() {
+            const vault = pruneStaleVaultEntriesAgainstProfiles(allProfiles);
+            const accountsMap = new Map();
+
+            (allProfiles || []).forEach(prof => {
+                const emailKey = (prof.email || '').trim().toLowerCase();
+                const vaultEntry = Object.values(vault).find(v =>
+                    (v.id && String(v.id) === String(prof.id)) ||
+                    (emailKey && (v.email || '').trim().toLowerCase() === emailKey)
+                );
+
+                const resolvedEmail = vaultEntry?.email || prof.email || `user-${String(prof.id).slice(0, 8)}@team.local`;
+                const mapKey = resolvedEmail.trim().toLowerCase();
+                if (HOST_EMAIL_IDENTIFIERS.includes(mapKey)) return;
+
+                accountsMap.set(mapKey, {
+                    id: prof.id,
+                    full_name: prof.full_name || vaultEntry?.full_name || 'مدير فريق',
+                    team_name: prof.team_name || vaultEntry?.team_name || 'فريق العمل',
+                    email: resolvedEmail,
+                    password: vaultEntry?.password || ''
+                });
+            });
+
+            Object.values(vault).forEach(entry => {
+                if (!entry?.email) return;
+                const mapKey = entry.email.trim().toLowerCase();
+                if (HOST_EMAIL_IDENTIFIERS.includes(mapKey)) return;
+                if (!accountsMap.has(mapKey)) {
+                    accountsMap.set(mapKey, {
+                        id: entry.id || '',
+                        full_name: entry.full_name || 'مدير فريق',
+                        team_name: entry.team_name || 'فريق العمل',
+                        email: entry.email.trim(),
+                        password: entry.password || ''
+                    });
+                }
+            });
+
+            return Array.from(accountsMap.values());
+        }
+
+        function renderHostDashboard() {
+            const tbody = document.getElementById('hostAccountsTableBody');
+            const countEl = document.getElementById('hostAccountsCount');
+            if (!tbody) return;
+
+            const accounts = buildHostAccountsList();
+            if (countEl) countEl.textContent = `${accounts.length} ${accounts.length === 1 ? 'مستخدم' : 'مستخدمين'}`;
+
+            if (accounts.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-10 text-center text-sm text-slate-400">
+                            لا يوجد مستخدمون مسجلون حالياً. اضغط على "إضافة مستخدم" لإضافة حساب جديد.
+                        </td>
+                    </tr>
+                `;
+                if (window.lucide) window.lucide.createIcons();
+                return;
+            }
+
+            tbody.innerHTML = accounts.map(acc => {
+                const key = acc.email.trim().toLowerCase();
+                const isRevealed = Boolean(revealedHostPasswords[key]);
+                const passDisplay = acc.password
+                    ? (isRevealed ? escapeHtml(acc.password) : '••••••••')
+                    : '<span class="text-slate-400 font-normal">غير مسجلة على هذا الجهاز</span>';
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4 font-bold text-slate-800">${escapeHtml(acc.full_name)}</td>
+                        <td class="py-3.5 px-4 text-slate-700 font-semibold">${escapeHtml(acc.team_name)}</td>
+                        <td class="py-3.5 px-4 font-mono text-xs text-slate-700" dir="ltr">${escapeHtml(acc.email)}</td>
+                        <td class="py-3.5 px-4 font-mono text-xs text-slate-800">
+                            <div class="flex items-center gap-2">
+                                <span>${passDisplay}</span>
+                                ${acc.password ? `
+                                    <button type="button" onclick="toggleHostPasswordVisibility('${escapeHtml(key)}')" class="p-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition" title="إظهار أو إخفاء كلمة المرور">
+                                        <i data-lucide="${isRevealed ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <button type="button" onclick="confirmHostDeleteUser('${escapeHtml(acc.id)}', '${escapeHtml(acc.email)}', '${escapeHtml(acc.full_name)}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold inline-flex items-center gap-1 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>حذف</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function openHostAddUserModal() {
+            document.getElementById('hostAddUserForm')?.reset();
+            document.getElementById('hostAddUserModal')?.classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function closeHostAddUserModal() {
+            document.getElementById('hostAddUserModal')?.classList.add('hidden');
+        }
+
+        async function handleHostCreateUser(event) {
+            event.preventDefault();
+            const fullName = document.getElementById('hostNewUserName')?.value.trim() || '';
+            const teamName = document.getElementById('hostNewUserTeam')?.value.trim() || '';
+            const email = document.getElementById('hostNewUserEmail')?.value.trim() || '';
+            const password = document.getElementById('hostNewUserPassword')?.value || '';
+
+            if (!fullName || !teamName || !email || password.length < 6) {
+                showToast('يرجى إدخال جميع البيانات بكلمة مرور 6 أحرف على الأقل', 'error');
+                return;
+            }
+
+            setLoadingOverlay(true, 'جاري إضافة المستخدم الجديد...');
+            try {
+                let createdUserId = '';
+                if (supabaseClient && currentUser?.id !== 'host-local-session') {
+                    const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                        auth: { persistSession: false, autoRefreshToken: false }
+                    });
+                    const { data, error } = await tempClient.auth.signUp({
+                        email,
+                        password,
+                        options: { data: { full_name: fullName, team_name: teamName } }
+                    });
+                    if (error) throw error;
+                    createdUserId = data?.user?.id || '';
+
+                    if (createdUserId) {
+                        await supabaseClient.from('profiles').upsert({
+                            id: createdUserId,
+                            full_name: fullName,
+                            team_name: teamName,
+                            role: 'manager'
+                        }, { onConflict: 'id' });
+                    }
+                }
+
+                recordAccountInHostVault(email, password, fullName, teamName, createdUserId);
+                closeHostAddUserModal();
+                await loadAdminProfilesList();
+                renderHostDashboard();
+                showToast(`تمت إضافة المستخدم "${fullName}" بنجاح`);
+            } catch (err) {
+                console.error('Host create user error:', err);
+                showToast(err.message || 'تعذر إضافة المستخدم', 'error');
+            } finally {
+                setLoadingOverlay(false);
+            }
+        }
+
+        function confirmHostDeleteUser(profileId, email, fullName) {
+            openConfirmModal(
+                'حذف مستخدم',
+                `هل أنت متأكد من حذف حساب المستخدم "${fullName || email}"؟`,
+                async () => {
+                    setLoadingOverlay(true, 'جاري حذف المستخدم...');
+                    try {
+                        if (supabaseClient && currentUser?.id !== 'host-local-session' && profileId) {
+                            const { error } = await supabaseClient.from('profiles').delete().eq('id', profileId);
+                            if (error) throw error;
+                        }
+                        removeAccountFromHostVaultByEmail(email);
+                        await loadAdminProfilesList();
+                        renderHostDashboard();
+                        showToast('تم حذف المستخدم من لوحة الهوست');
+                    } catch (err) {
+                        console.error('Host delete user error:', err);
+                        showToast(err.message || 'تعذر حذف المستخدم', 'error');
+                    } finally {
+                        setLoadingOverlay(false);
+                    }
+                }
+            );
+        }
+
+        function handleDateChange() {
+            const input = document.getElementById('evalDateInput');
+            if (input && input.value) {
+                selectedEvalDate = input.value;
+                renderDailyEvaluationView();
+            }
+        }
+
+        function changeEvalDate(deltaDays) {
+            const base = new Date(`${selectedEvalDate}T12:00:00`);
+            base.setDate(base.getDate() + deltaDays);
+            selectedEvalDate = formatDateToYYYYMMDD(base);
+            const input = document.getElementById('evalDateInput');
+            if (input) input.value = selectedEvalDate;
+            renderDailyEvaluationView();
+        }
+
+        function setTodayDate() {
+            selectedEvalDate = getTodayStr();
+            const input = document.getElementById('evalDateInput');
+            if (input) input.value = selectedEvalDate;
+            renderDailyEvaluationView();
+        }
+
+        function selectEmployeeForDailyEval(empId) {
+            selectedEmployeeId = empId;
+            renderDailyEvaluationView();
+        }
+
+        function loadDraftScoresForSelectedEmployee() {
+            currentDraftScores = {};
+            const emp = employeesData.find(e => e.id === selectedEmployeeId);
+            const notesInput = document.getElementById('dailyNotesInput');
+            if (!emp) {
+                if (notesInput) notesInput.value = '';
+                return;
+            }
+
+            const savedEval = evaluationsMap[`${selectedEvalDate}_${emp.id}`];
+            emp.kpis.forEach(kpi => {
+                const rawScore = savedEval?.scores?.[kpi.id];
+                currentDraftScores[kpi.id] = (typeof rawScore === 'number' && rawScore >= 1 && rawScore <= 5) ? rawScore : 5;
+            });
+
+            if (notesInput) notesInput.value = savedEval?.notes || '';
+        }
+
+        function renderDailyEvaluationView() {
+            const selectorEl = document.getElementById('dailyEmployeeSelector');
+            const kpiListEl = document.getElementById('dailyKpiListContainer');
+            const notesCard = document.getElementById('dailyNotesCard');
+            const summaryCard = document.getElementById('dailySummaryCard');
+            const progressEl = document.getElementById('dailyEvalProgressText');
+
+            if (!selectorEl || !kpiListEl) return;
+
+            const evaluatedCount = employeesData.filter(emp => Boolean(evaluationsMap[`${selectedEvalDate}_${emp.id}`])).length;
+            if (progressEl) progressEl.textContent = `${evaluatedCount}/${employeesData.length}`;
+
+            if (employeesData.length === 0) {
+                selectorEl.innerHTML = `
+                    <div class="col-span-full bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-6 text-center space-y-3">
+                        <p class="text-sm font-bold text-slate-600">لا يوجد موظفون مسجلون في هذا الفريق بعد.</p>
+                        <button type="button" onclick="switchTab('employees'); openEmployeeModal();" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>إضافة أول موظف الآن</span>
+                        </button>
+                    </div>
+                `;
+                kpiListEl.innerHTML = '';
+                notesCard?.classList.add('hidden');
+                summaryCard?.classList.add('hidden');
+                if (window.lucide) window.lucide.createIcons();
+                return;
+            }
+
+            if (!selectedEmployeeId || !employeesData.some(e => e.id === selectedEmployeeId)) {
+                selectedEmployeeId = employeesData[0].id;
+            }
+
+            selectorEl.innerHTML = employeesData.map(emp => {
+                const isSelected = emp.id === selectedEmployeeId;
+                const isEvaluated = Boolean(evaluationsMap[`${selectedEvalDate}_${emp.id}`]);
+                return `
+                    <button type="button" onclick="selectEmployeeForDailyEval('${emp.id}')" class="text-right p-3.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+                        isSelected
+                            ? 'bg-primary-50 border-primary-500 ring-2 ring-primary-500/20'
+                            : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                    }">
+                        <div class="min-w-0">
+                            <div class="font-bold text-sm text-slate-800 truncate">${escapeHtml(emp.name)}</div>
+                            <div class="text-xs text-slate-500 truncate">${escapeHtml(emp.job_title || 'موظف')} • ${emp.kpis.length} معايير</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0 ${
+                            isEvaluated ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                        }">
+                            ${isEvaluated ? 'مُقيّم' : 'بانتظار'}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+
+            loadDraftScoresForSelectedEmployee();
+            const activeEmp = employeesData.find(e => e.id === selectedEmployeeId);
+            if (!activeEmp) return;
+
+            if (!activeEmp.kpis || activeEmp.kpis.length === 0) {
+                kpiListEl.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-3">
+                        <p class="text-sm font-bold text-slate-700">الموظف "${escapeHtml(activeEmp.name)}" لا يملك أوجه تقييم (KPIs) بعد.</p>
+                        <button type="button" onclick="openEmployeeModal('${activeEmp.id}')" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-xl">
+                            إضافة معايير التقييم للموظف
+                        </button>
+                    </div>
+                `;
+                notesCard?.classList.add('hidden');
+                summaryCard?.classList.add('hidden');
+                return;
+            }
+
+            notesCard?.classList.remove('hidden');
+            summaryCard?.classList.remove('hidden');
+
+            kpiListEl.innerHTML = activeEmp.kpis.map(kpi => {
+                const score = currentDraftScores[kpi.id] ?? 5;
+                const lostPoints = Math.max(0, 5 - score);
+                const deduction = lostPoints * (Number(kpi.deductionPerPoint) || 0);
+                const sevCfg = SEVERITY_CONFIG[kpi.severity] || SEVERITY_CONFIG.medium;
+
+                const buttonsHtml = [1, 2, 3, 4, 5].map(val => {
+                    const active = score === val;
+                    let activeStyle = 'bg-slate-900 text-white border-slate-900 shadow-sm';
+                    if (active && val <= 2) activeStyle = 'bg-red-600 text-white border-red-600 shadow-sm';
+                    else if (active && val === 3) activeStyle = 'bg-amber-500 text-white border-amber-500 shadow-sm';
+                    else if (active && val >= 4) activeStyle = 'bg-emerald-600 text-white border-emerald-600 shadow-sm';
+
+                    return `
+                        <button type="button" onclick="setDraftKpiScore('${kpi.id}', ${val})" class="rating-btn w-10 h-10 rounded-xl border text-sm font-extrabold ${
+                            active ? activeStyle : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }">
+                            ${val}
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h4 class="font-bold text-slate-800 text-base">${escapeHtml(kpi.name)}</h4>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${sevCfg.badgeClass}">${sevCfg.label}</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">
+                                    قيمة الخصم لكل نقطة مفقودة: <strong class="text-slate-700">${formatNumber(kpi.deductionPerPoint)} ${escapeHtml(activeEmp.currency)}</strong>
+                                </p>
+                            </div>
+                            <div class="text-left sm:text-right">
+                                <span class="text-xs text-slate-400 block">خصم البند</span>
+                                <span class="text-sm font-extrabold ${deduction > 0 ? 'text-red-600' : 'text-emerald-600'}">
+                                    ${deduction > 0 ? '-' + formatNumber(deduction) : '0'} ${escapeHtml(activeEmp.currency)}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                ${buttonsHtml}
+                            </div>
+                            <div class="text-xs font-bold ${lostPoints > 0 ? 'text-amber-700' : 'text-emerald-700'}">
+                                الدرجة: ${score}/5 ${lostPoints > 0 ? `(نقص ${lostPoints})` : '(مثالي)'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateDailySummaryCard(activeEmp);
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function setDraftKpiScore(kpiId, score) {
+            currentDraftScores[kpiId] = score;
+            renderDailyEvaluationView();
+        }
+
+        function resetCurrentDayForm() {
+            const emp = employeesData.find(e => e.id === selectedEmployeeId);
+            if (!emp) return;
+            emp.kpis.forEach(kpi => { currentDraftScores[kpi.id] = 5; });
+            const notesInput = document.getElementById('dailyNotesInput');
+            if (notesInput) notesInput.value = '';
+            renderDailyEvaluationView();
+        }
+
+        function calculateEmployeeDayMetrics(emp, scoresObj) {
+            const kpis = emp.kpis || [];
+            const maxPoints = kpis.length * 5;
+            let earnedPoints = 0;
+            let lostPoints = 0;
+            let totalDeduction = 0;
+
+            kpis.forEach(kpi => {
+                const raw = scoresObj?.[kpi.id];
+                const score = (typeof raw === 'number' && raw >= 1 && raw <= 5) ? raw : 5;
+                const lost = Math.max(0, 5 - score);
+                earnedPoints += score;
+                lostPoints += lost;
+                totalDeduction += lost * (Number(kpi.deductionPerPoint) || 0);
+            });
+
+            const performancePct = maxPoints > 0 ? Math.round((earnedPoints / maxPoints) * 100) : 100;
+            return { maxPoints, earnedPoints, lostPoints, totalDeduction, performancePct };
+        }
+
+        function updateDailySummaryCard(emp) {
+            const metrics = calculateEmployeeDayMetrics(emp, currentDraftScores);
+            const savedEval = Boolean(evaluationsMap[`${selectedEvalDate}_${emp.id}`]);
+            const currencyText = activeWorkspaceCurrency || emp.currency || 'ر.س';
+
+            document.getElementById('summaryEmpName').textContent = emp.name;
+            const badge = document.getElementById('summaryStatusBadge');
+            if (badge) {
+                badge.textContent = savedEval ? 'محفوظ في السحابة' : 'غير محفوظ بعد';
+                badge.className = savedEval
+                    ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
+                    : 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+            }
+
+            document.getElementById('sumEarnedPoints').textContent = metrics.earnedPoints;
+            document.getElementById('sumMaxPoints').textContent = metrics.maxPoints;
+            document.getElementById('sumPerformancePct').textContent = `${metrics.performancePct}%`;
+
+            const bar = document.getElementById('sumPerformanceBar');
+            if (bar) {
+                bar.style.width = `${metrics.performancePct}%`;
+                bar.className = `h-2.5 rounded-full transition-all duration-300 ${
+                    metrics.performancePct >= 80 ? 'bg-emerald-500' : metrics.performancePct >= 60 ? 'bg-amber-500' : 'bg-red-500'
+                }`;
+            }
+
+            document.getElementById('sumLostPoints').textContent = `${metrics.lostPoints} نقطة`;
+            document.getElementById('sumTotalDeduction').textContent = formatNumber(metrics.totalDeduction);
+            document.getElementById('sumCurrencyLabel').textContent = currencyText;
+        }
+
+        async function saveDailyEvaluation() {
+            if (!supabaseClient || !currentUser) return;
+            const emp = employeesData.find(e => e.id === selectedEmployeeId);
+            if (!emp || !emp.kpis || emp.kpis.length === 0) {
+                showToast('لا توجد معايير تقييم لحفظها', 'error');
+                return;
+            }
+
+            const notes = document.getElementById('dailyNotesInput')?.value.trim() || '';
+            const targetManagerId = emp.manager_id || currentUser.id;
+
+            const rowsToUpsert = emp.kpis.map(kpi => {
+                const rawScore = currentDraftScores[kpi.id];
+                const score = (typeof rawScore === 'number' && rawScore >= 1 && rawScore <= 5) ? rawScore : 5;
+                const lost = Math.max(0, 5 - score);
+                const deductionAmount = lost * (Number(kpi.deductionPerPoint) || 0);
+                return {
+                    manager_id: targetManagerId,
+                    employee_id: emp.id,
+                    kpi_id: kpi.id,
+                    eval_date: selectedEvalDate,
+                    score,
+                    deduction_amount: deductionAmount,
+                    notes
+                };
+            });
+
+            setLoadingOverlay(true, 'جاري حفظ تقييم اليوم...');
+            try {
+                const { error } = await supabaseClient
+                    .from('daily_evaluations')
+                    .upsert(rowsToUpsert, { onConflict: 'employee_id,kpi_id,eval_date' });
+
+                if (error) throw error;
+
+                evaluationsMap[`${selectedEvalDate}_${emp.id}`] = {
+                    eval_date: selectedEvalDate,
+                    employee_id: emp.id,
+                    manager_id: targetManagerId,
+                    scores: { ...currentDraftScores },
+                    notes
+                };
+
+                renderDailyEvaluationView();
+                renderReports();
+                showToast(`تم حفظ تقييم "${emp.name}" ليوم ${selectedEvalDate}`);
+            } catch (err) {
+                console.error('Save evaluation error:', err);
+                showToast(err.message || 'تعذر حفظ التقييم اليومي', 'error');
+            } finally {
+                setLoadingOverlay(false);
+            }
+        }
+
+        function renderEmployeesView() {
+            const grid = document.getElementById('employeesGrid');
+            if (!grid) return;
+
+            if (employeesData.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center mx-auto">
+                            <i data-lucide="users" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-800">لا يوجد موظفون في فريقك حتى الآن</h3>
+                        <p class="text-sm text-slate-500">ابدأ بإضافة الموظفين وتحديد راتب كل موظف وأوجه التقييم وقيمة الخصم لكل نقطة.</p>
+                        <button type="button" onclick="openEmployeeModal()" class="px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-xl">
+                            + إضافة موظف جديد
+                        </button>
+                    </div>
+                `;
+                if (window.lucide) window.lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = employeesData.map(emp => {
+                const kpiRowsHtml = emp.kpis.length > 0
+                    ? emp.kpis.map(kpi => {
+                        const sev = SEVERITY_CONFIG[kpi.severity] || SEVERITY_CONFIG.medium;
+                        return `
+                            <div class="flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2 h-2 rounded-full flex-shrink-0 ${sev.dotClass}"></span>
+                                    <span class="font-bold text-slate-700 truncate">${escapeHtml(kpi.name)}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${sev.badgeClass}">${sev.label}</span>
+                                </div>
+                                <span class="font-extrabold text-red-600 flex-shrink-0">
+                                    خصم ${formatNumber(kpi.deductionPerPoint)} ${escapeHtml(emp.currency)} / نقطة
+                                </span>
+                            </div>
+                        `;
+                    }).join('')
+                    : `<p class="text-xs text-slate-400 italic py-2">لم يتم تحديد أوجه تقييم لهذا الموظف بعد.</p>`;
+
+                return `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between space-y-4">
+                        <div class="space-y-4">
+                            <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                                <div>
+                                    <h3 class="text-base font-extrabold text-slate-800">${escapeHtml(emp.name)}</h3>
+                                    <p class="text-xs text-slate-500">${escapeHtml(emp.job_title || 'موظف')}</p>
+                                </div>
+                                <div class="text-left">
+                                    <span class="text-[11px] text-slate-400 block">الراتب الأساسي</span>
+                                    <span class="text-sm font-extrabold text-emerald-700">${formatNumber(emp.base_salary)} ${escapeHtml(emp.currency)}</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="text-xs font-bold text-slate-500">أوجه التقييم (${emp.kpis.length}):</div>
+                                ${kpiRowsHtml}
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                            <button type="button" onclick="openEmployeeModal('${emp.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                <span>تعديل</span>
+                            </button>
+                            <button type="button" onclick="confirmDeleteEmployee('${emp.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center gap-1 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>حذف</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function openEmployeeModal(empId = null) {
+            const modal = document.getElementById('employeeModal');
+            const titleEl = document.getElementById('empModalTitle');
+            const idInput = document.getElementById('editEmpId');
+            const nameInput = document.getElementById('empNameInput');
+            const roleInput = document.getElementById('empRoleInput');
+            const salaryInput = document.getElementById('empSalaryInput');
+            const currencyInput = document.getElementById('empCurrencyInput');
+            const kpiList = document.getElementById('modalKpiList');
+
+            if (kpiList) kpiList.innerHTML = '';
+
+            if (empId) {
+                const emp = employeesData.find(e => e.id === empId);
+                if (!emp) return;
+                if (titleEl) titleEl.innerHTML = `<i data-lucide="user-cog" class="w-5 h-5 text-primary-400"></i><span>تعديل بيانات الموظف والمعايير</span>`;
+                if (idInput) idInput.value = emp.id;
+                if (nameInput) nameInput.value = emp.name;
+                if (roleInput) roleInput.value = emp.job_title || '';
+                if (salaryInput) salaryInput.value = emp.base_salary;
+                if (currencyInput) currencyInput.value = emp.currency || 'ر.س';
+
+                if (emp.kpis && emp.kpis.length > 0) {
+                    emp.kpis.forEach(kpi => addKpiRowToModal(kpi));
+                } else {
+                    addKpiRowToModal();
+                }
+            } else {
+                if (titleEl) titleEl.innerHTML = `<i data-lucide="user-plus" class="w-5 h-5 text-primary-400"></i><span>إضافة موظف جديد</span>`;
+                if (idInput) idInput.value = '';
+                if (nameInput) nameInput.value = '';
+                if (roleInput) roleInput.value = '';
+                if (salaryInput) salaryInput.value = '';
+                if (currencyInput) currencyInput.value = activeWorkspaceCurrency || 'ر.س';
+                addKpiRowToModal();
+            }
+
+            if (modal) modal.classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function closeEmployeeModal() {
+            document.getElementById('employeeModal')?.classList.add('hidden');
+        }
+
+        function addKpiRowToModal(kpi = null) {
+            const list = document.getElementById('modalKpiList');
+            if (!list) return;
+
+            const row = document.createElement('div');
+            row.className = 'kpi-modal-row grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 items-center';
+            if (kpi?.id) row.dataset.kpiId = kpi.id;
+
+            const nameVal = kpi?.name || '';
+            const sevVal = kpi?.severity || 'medium';
+            const dedVal = kpi?.deductionPerPoint ?? 25;
+
+            row.innerHTML = `
+                <div class="sm:col-span-5">
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">اسم وجه التقييم (KPI)</label>
+                    <input type="text" class="kpi-name-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" placeholder="مثال: الالتزام بالمواعيد" value="${escapeHtml(nameVal)}">
+                </div>
+                <div class="sm:col-span-3">
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">الأهمية / الخطورة</label>
+                    <select class="kpi-severity-input w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold">
+                        <option value="high" ${sevVal === 'high' ? 'selected' : ''}>عالي الخطورة</option>
+                        <option value="medium" ${sevVal === 'medium' ? 'selected' : ''}>متوسط الأهمية</option>
+                        <option value="low" ${sevVal === 'low' ? 'selected' : ''}>عادي / روتيني</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-3">
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">خصم النقطة المفقودة</label>
+                    <input type="number" min="0" step="5" class="kpi-deduction-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" value="${dedVal}">
+                </div>
+                <div class="sm:col-span-1 flex sm:justify-center sm:pt-4">
+                    <button type="button" onclick="this.closest('.kpi-modal-row').remove()" title="حذف البند" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `;
+
+            list.appendChild(row);
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function addTemplateKpis() {
+            const templates = [
+                { name: 'الالتزام بالحضور والمواعيد', severity: 'high', deductionPerPoint: 50 },
+                { name: 'جودة ودقة إنجاز المهام', severity: 'high', deductionPerPoint: 40 },
+                { name: 'التعاون والالتزام بالتعليمات', severity: 'medium', deductionPerPoint: 25 }
+            ];
+            templates.forEach(t => addKpiRowToModal(t));
+        }
+
+        async function saveEmployeeForm() {
+            if (!supabaseClient || !currentUser) return;
+
+            const editId = document.getElementById('editEmpId')?.value || '';
+            const name = document.getElementById('empNameInput')?.value.trim() || '';
+            const jobTitle = document.getElementById('empRoleInput')?.value.trim() || '';
+            const baseSalary = Number(document.getElementById('empSalaryInput')?.value) || 0;
+            const currency = document.getElementById('empCurrencyInput')?.value || activeWorkspaceCurrency || 'ر.س';
+
+            if (!name) {
+                showToast('يرجى إدخال اسم الموظف', 'error');
+                return;
+            }
+
+            activeWorkspaceCurrency = currency;
+            localStorage.setItem(WORKSPACE_CURRENCY_KEY, currency);
+            syncWorkspaceCurrencySelectorUI();
+
+            const rowEls = Array.from(document.querySelectorAll('#modalKpiList .kpi-modal-row'));
+            const parsedKpis = rowEls
+                .map(row => ({
+                    id: row.dataset.kpiId || null,
+                    name: row.querySelector('.kpi-name-input')?.value.trim() || '',
+                    severity: row.querySelector('.kpi-severity-input')?.value || 'medium',
+                    deduction_per_point: Math.max(0, Number(row.querySelector('.kpi-deduction-input')?.value) || 0)
+                }))
+                .filter(item => item.name.length > 0);
+
+            const existingEmp = editId ? employeesData.find(e => e.id === editId) : null;
+            const targetManagerId = existingEmp?.manager_id || getEffectiveTargetManagerId() || currentUser.id;
+
+            setLoadingOverlay(true, 'جاري حفظ بيانات الموظف ومعاييره...');
+            try {
+                let employeeId = editId;
+
+                if (editId) {
+                    const { error: updErr } = await supabaseClient
+                        .from('employees')
+                        .update({ name, job_title: jobTitle, base_salary: baseSalary, currency })
+                        .eq('id', editId);
+                    if (updErr) throw updErr;
+                } else {
+                    const { data: insEmp, error: insErr } = await supabaseClient
+                        .from('employees')
+                        .insert({ manager_id: targetManagerId, name, job_title: jobTitle, base_salary: baseSalary, currency })
+                        .select()
+                        .single();
+                    if (insErr) throw insErr;
+                    employeeId = insEmp.id;
+                }
+
+                const oldKpiIds = (existingEmp?.kpis || []).map(k => k.id);
+                const keptIds = parsedKpis.map(k => k.id).filter(Boolean);
+                const idsToDelete = oldKpiIds.filter(id => !keptIds.includes(id));
+
+                if (idsToDelete.length > 0) {
+                    await supabaseClient.from('kpis').delete().in('id', idsToDelete);
+                }
+
+                for (const item of parsedKpis) {
+                    if (item.id) {
+                        const { error: kpiUpdErr } = await supabaseClient
+                            .from('kpis')
+                            .update({ name: item.name, severity: item.severity, deduction_per_point: item.deduction_per_point })
+                            .eq('id', item.id);
+                        if (kpiUpdErr) throw kpiUpdErr;
+                    } else {
+                        const { error: kpiInsErr } = await supabaseClient
+                            .from('kpis')
+                            .insert({ manager_id: targetManagerId, employee_id: employeeId, name: item.name, severity: item.severity, deduction_per_point: item.deduction_per_point });
+                        if (kpiInsErr) throw kpiInsErr;
+                    }
+                }
+
+                if (!selectedEmployeeId) selectedEmployeeId = employeeId;
+                closeEmployeeModal();
+                await syncAllDataFromCloud(false);
+                showToast('تم حفظ الموظف وأوجه التقييم بنجاح');
+            } catch (err) {
+                console.error('Save employee error:', err);
+                showToast(err.message || 'تعذر حفظ بيانات الموظف', 'error');
+            } finally {
+                setLoadingOverlay(false);
+            }
+        }
+
+        function confirmDeleteEmployee(empId) {
+            const emp = employeesData.find(e => e.id === empId);
+            if (!emp) return;
+
+            openConfirmModal(
+                'حذف موظف',
+                `هل أنت متأكد من حذف الموظف "${emp.name}" وجميع معاييره وتقييماته اليومية؟ لا يمكن التراجع عن هذا الإجراء.`,
+                async () => {
+                    if (!supabaseClient) return;
+                    setLoadingOverlay(true, 'جاري حذف الموظف...');
+                    try {
+                        const { error } = await supabaseClient.from('employees').delete().eq('id', empId);
+                        if (error) throw error;
+                        if (selectedEmployeeId === empId) selectedEmployeeId = null;
+                        await syncAllDataFromCloud(false);
+                        showToast(`تم حذف "${emp.name}" بنجاح`);
+                    } catch (err) {
+                        console.error('Delete employee error:', err);
+                        showToast(err.message || 'تعذر حذف الموظف', 'error');
+                    } finally {
+                        setLoadingOverlay(false);
+                    }
+                }
+            );
+        }
+
+        function handleReportMonthChange() {
+            const monthInput = document.getElementById('reportMonthFilter');
+            const startInput = document.getElementById('reportStartDate');
+            const endInput = document.getElementById('reportEndDate');
+
+            if (monthInput && monthInput.value) {
+                const [year, month] = monthInput.value.split('-').map(Number);
+                if (year && month) {
+                    const firstDay = `${year}-${String(month).padStart(2, '0')}-01`;
+                    const lastDateObj = new Date(year, month, 0);
+                    const lastDay = formatDateToYYYYMMDD(lastDateObj);
+                    if (startInput) startInput.value = firstDay;
+                    if (endInput) endInput.value = lastDay;
+                }
+            }
+            renderReports();
+        }
+
+        function populateReportEmployeeFilter() {
+            const select = document.getElementById('reportEmployeeFilter');
+            if (!select) return;
+            const currentVal = select.value;
+            select.innerHTML = '<option value="all">جميع الموظفين</option>' +
+                employeesData.map(emp => `<option value="${emp.id}">${escapeHtml(emp.name)}</option>`).join('');
+            if (Array.from(select.options).some(o => o.value === currentVal)) select.value = currentVal;
+            else select.value = 'all';
+        }
+
+        function computeFilteredReportsData() {
+            const startDate = document.getElementById('reportStartDate')?.value || '';
+            const endDate = document.getElementById('reportEndDate')?.value || '';
+            const empFilter = document.getElementById('reportEmployeeFilter')?.value || 'all';
+
+            const filteredEmployees = empFilter === 'all'
+                ? employeesData
+                : employeesData.filter(e => e.id === empFilter);
+
+            const rows = filteredEmployees.map(emp => {
+                const matchingDates = Object.keys(evaluationsMap)
+                    .map(key => evaluationsMap[key])
+                    .filter(ev => {
+                        if (ev.employee_id !== emp.id) return false;
+                        if (startDate && ev.eval_date < startDate) return false;
+                        if (endDate && ev.eval_date > endDate) return false;
+                        return true;
+                    })
+                    .sort((a, b) => b.eval_date.localeCompare(a.eval_date));
+
+                let totalDeductions = 0;
+                let totalLostPoints = 0;
+                let perfSum = 0;
+
+                const dayDetails = matchingDates.map(ev => {
+                    const m = calculateEmployeeDayMetrics(emp, ev.scores);
+                    totalDeductions += m.totalDeduction;
+                    totalLostPoints += m.lostPoints;
+                    perfSum += m.performancePct;
+                    return { eval_date: ev.eval_date, scores: ev.scores, notes: ev.notes || '', ...m };
+                });
+
+                const evalDaysCount = dayDetails.length;
+                const avgPerformancePct = evalDaysCount > 0 ? Math.round(perfSum / evalDaysCount) : 100;
+                const netSalary = Math.max(0, (Number(emp.base_salary) || 0) - totalDeductions);
+
+                return {
+                    employee: emp,
+                    baseSalary: Number(emp.base_salary) || 0,
+                    currency: emp.currency || 'ر.س',
+                    evalDaysCount,
+                    avgPerformancePct,
+                    totalLostPoints,
+                    totalDeductions,
+                    netSalary,
+                    dayDetails
+                };
+            });
+
+            const totalBaseSalary = rows.reduce((acc, r) => acc + r.baseSalary, 0);
+            const totalDeductions = rows.reduce((acc, r) => acc + r.totalDeductions, 0);
+            const totalNetSalary = rows.reduce((acc, r) => acc + r.netSalary, 0);
+            const totalEvalDays = rows.reduce((acc, r) => acc + r.evalDaysCount, 0);
+            const overallAvgPerf = rows.length > 0
+                ? Math.round(rows.reduce((acc, r) => acc + r.avgPerformancePct, 0) / rows.length)
+                : 0;
+
+            const currencyUnit = filteredEmployees.length === 1
+                ? (activeWorkspaceCurrency || filteredEmployees[0].currency)
+                : (activeWorkspaceCurrency || employeesData[0]?.currency || 'ر.س');
+
+            return {
+                rows,
+                startDate,
+                endDate,
+                currencyUnit,
+                totals: { totalBaseSalary, totalDeductions, totalNetSalary, totalEvalDays, overallAvgPerf }
+            };
+        }
+
+        function renderReports() {
+            const tbody = document.getElementById('reportsTableBody');
+            if (!tbody) return;
+
+            const reportData = computeFilteredReportsData();
+            const { rows, currencyUnit, totals } = reportData;
+
+            document.querySelectorAll('.report-currency-unit').forEach(el => { el.textContent = currencyUnit; });
+
+            document.getElementById('statTotalBaseSalary').textContent = formatNumber(totals.totalBaseSalary);
+            document.getElementById('statTotalDeductions').textContent = formatNumber(totals.totalDeductions);
+            document.getElementById('statNetSalaries').textContent = formatNumber(totals.totalNetSalary);
+            document.getElementById('statAvgPerformance').textContent = `${totals.overallAvgPerf}%`;
+            document.getElementById('statTotalEvalDays').textContent = `(${totals.totalEvalDays} تقييم يومي)`;
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-10 text-center text-sm text-slate-400">
+                            لا توجد بيانات مطابقة للفلتر المحدد.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(r => {
+                const perfColor = r.avgPerformancePct >= 80
+                    ? 'text-emerald-700 bg-emerald-50'
+                    : r.avgPerformancePct >= 60
+                        ? 'text-amber-700 bg-amber-50'
+                        : 'text-red-700 bg-red-50';
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-800">${escapeHtml(r.employee.name)}</div>
+                            <div class="text-xs text-slate-400">${escapeHtml(r.employee.job_title || '')}</div>
+                        </td>
+                        <td class="py-3.5 px-4 font-bold text-slate-700">${formatNumber(r.baseSalary)} ${escapeHtml(r.currency)}</td>
+                        <td class="py-3.5 px-4 text-center font-bold text-slate-600">${r.evalDaysCount}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${perfColor}">${r.avgPerformancePct}%</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center font-bold text-amber-600">${r.totalLostPoints}</td>
+                        <td class="py-3.5 px-4 font-extrabold text-red-600">-${formatNumber(r.totalDeductions)} ${escapeHtml(r.currency)}</td>
+                        <td class="py-3.5 px-4 font-extrabold text-emerald-700">${formatNumber(r.netSalary)} ${escapeHtml(r.currency)}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <button type="button" onclick="openEmployeeDetailsModal('${r.employee.id}')" class="px-3 py-1.5 rounded-lg bg-primary-50 hover:bg-primary-100 text-primary-700 text-xs font-bold transition">
+                                السجل اليومي
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openEmployeeDetailsModal(empId) {
+            const reportData = computeFilteredReportsData();
+            const row = reportData.rows.find(r => r.employee.id === empId);
+            if (!row) return;
+
+            const modal = document.getElementById('detailsModal');
+            const titleEl = document.getElementById('detailsModalTitle');
+            const subtitleEl = document.getElementById('detailsModalSubtitle');
+            const bodyEl = document.getElementById('detailsModalBody');
+
+            if (titleEl) titleEl.textContent = `السجل اليومي — ${row.employee.name}`;
+            if (subtitleEl) {
+                subtitleEl.textContent = `الفترة: ${reportData.startDate || 'البداية'} إلى ${reportData.endDate || 'النهاية'} • صافي الراتب: ${formatNumber(row.netSalary)} ${escapeHtml(row.currency)}`;
+            }
+
+            if (!bodyEl) return;
+
+            if (row.dayDetails.length === 0) {
+                bodyEl.innerHTML = `<div class="bg-white rounded-xl p-8 text-center text-sm text-slate-500">لا توجد تقييمات يومية مسجلة لهذا الموظف في الفترة المحددة.</div>`;
+            } else {
+                bodyEl.innerHTML = row.dayDetails.map(d => {
+                    const kpiBadges = (row.employee.kpis || []).map(kpi => {
+                        const sc = d.scores?.[kpi.id] ?? 5;
+                        return `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold">${escapeHtml(kpi.name)}: ${sc}/5</span>`;
+                    }).join('');
+
+                    return `
+                        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                                <div class="font-bold text-sm text-slate-800">التاريخ: ${d.eval_date}</div>
+                                <div class="flex items-center gap-3 text-xs font-extrabold">
+                                    <span class="text-indigo-600">الأداء: ${d.performancePct}%</span>
+                                    <span class="text-amber-600">نقص: ${d.lostPoints}</span>
+                                    <span class="text-red-600">خصم: -${formatNumber(d.totalDeduction)} ${escapeHtml(row.currency)}</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">${kpiBadges}</div>
+                            ${d.notes ? `<p class="text-xs text-slate-500 bg-slate-50 p-2 rounded-lg">ملاحظات: ${escapeHtml(d.notes)}</p>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('detailsModal')?.classList.add('hidden');
+        }
+
+        function exportToExcel() {
+            if (!window.XLSX) {
+                showToast('مكتبة تصدير Excel غير متوفرة حالياً', 'error');
+                return;
+            }
+
+            const reportData = computeFilteredReportsData();
+            const summarySheetRows = reportData.rows.map(r => ({
+                'الفريق': currentProfile?.team_name || '',
+                'اسم الموظف': r.employee.name,
+                'المسمى الوظيفي': r.employee.job_title || '',
+                'الراتب الأساسي': r.baseSalary,
+                'العملة': r.currency,
+                'أيام التقييم': r.evalDaysCount,
+                'متوسط الأداء (%)': r.avgPerformancePct,
+                'النقاط المفقودة': r.totalLostPoints,
+                'إجمالي الخصومات': r.totalDeductions,
+                'صافي الراتب المستحق': r.netSalary
+            }));
+
+            const detailSheetRows = [];
+            reportData.rows.forEach(r => {
+                r.dayDetails.forEach(d => {
+                    const scoresSummary = (r.employee.kpis || [])
+                        .map(kpi => `${kpi.name} (${d.scores?.[kpi.id] ?? 5}/5)`)
+                        .join(' | ');
+                    detailSheetRows.push({
+                        'التاريخ': d.eval_date,
+                        'اسم الموظف': r.employee.name,
+                        'النقاط المحققة': d.earnedPoints,
+                        'الحد الأقصى للنقاط': d.maxPoints,
+                        'نسبة الأداء (%)': d.performancePct,
+                        'النقاط المفقودة': d.lostPoints,
+                        'خصم اليوم': d.totalDeduction,
+                        'العملة': r.currency,
+                        'تفاصيل البنود': scoresSummary,
+                        'الملاحظات': d.notes || ''
+                    });
+                });
+            });
+
+            const wb = XLSX.utils.book_new();
+            const wsSummary = XLSX.utils.json_to_sheet(summarySheetRows.length > 0 ? summarySheetRows : [{ 'ملاحظة': 'لا توجد بيانات' }]);
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'ملخص الرواتب');
+
+            const wsDetails = XLSX.utils.json_to_sheet(detailSheetRows.length > 0 ? detailSheetRows : [{ 'ملاحظة': 'لا توجد تقييمات يومية' }]);
+            XLSX.utils.book_append_sheet(wb, wsDetails, 'السجل اليومي');
+
+            const fileName = `تقرير_تقييم_الرواتب_${reportData.startDate || 'all'}_الى_${reportData.endDate || 'all'}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast('تم تصدير ملف Excel بنجاح');
+        }
+
+        let pendingConfirmCallback = null;
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+
+            const actionBtn = document.getElementById('confirmModalActionBtn');
+            if (actionBtn) {
+                actionBtn.onclick = async () => {
+                    const cb = pendingConfirmCallback;
+                    closeConfirmModal();
+                    if (typeof cb === 'function') await cb();
+                };
+            }
+            document.getElementById('confirmModal')?.classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function closeConfirmModal() {
+            pendingConfirmCallback = null;
+            document.getElementById('confirmModal')?.classList.add('hidden');
+        }
+
+        function setLoadingOverlay(show, text = 'جاري التحميل...') {
+            const overlay = document.getElementById('globalLoadingOverlay');
+            const label = document.getElementById('loadingOverlayText');
+            if (label) label.textContent = text;
+            if (overlay) overlay.classList.toggle('hidden', !show);
+        }
+
+        let toastTimeoutId = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toastNotification');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+            if (!toast || !msgEl) return;
+
+            msgEl.textContent = message;
+            if (iconEl) {
+                iconEl.className = type === 'error' ? 'text-red-400' : 'text-emerald-400';
+                iconEl.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-5 h-5"></i>`;
+                if (window.lucide) window.lucide.createIcons();
+            }
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeoutId);
+            toastTimeoutId = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+
+        function getTodayStr() {
+            return formatDateToYYYYMMDD(new Date());
+        }
+
+        function getCurrentYearMonth() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function formatDateToYYYYMMDD(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatNumber(num) {
+            const n = Number(num) || 0;
+            return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>
