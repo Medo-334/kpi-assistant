@@ -1973,12 +1973,8 @@
 
             if (!employeesData || employeesData.length === 0) {
                 grid.innerHTML = `
-                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
-                        <p class="text-sm font-bold text-slate-600">لا يوجد موظفون حتى الآن. ابدأ بإضافة موظف وتحديد معايير تقييمه اليومية.</p>
-                        <button type="button" onclick="openEmployeeModal()" class="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition">
-                            <i data-lucide="user-plus" class="w-4 h-4"></i>
-                            <span>إضافة موظف</span>
-                        </button>
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <p class="text-sm font-bold text-slate-600">لا يوجد موظفون حتى الآن. استخدم زر "إضافة موظف" بالأعلى للبدء.</p>
                     </div>
                 `;
                 if (window.lucide) window.lucide.createIcons();
