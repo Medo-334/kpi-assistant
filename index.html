@@ -9,7 +9,6 @@
     <meta name="theme-color" content="#0f172a">
     <title>نظام تقييم الموظفين وإدارة مؤشرات الأداء (KPIs)</title>
 
-    <!-- أيقونة وبيانات Manifest لتفعيل تثبيت التطبيق على الهاتف (PWA) -->
     <link id="pwaAppIcon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232563eb'/%3E%3Crect x='46' y='96' width='22' height='50' rx='6' fill='%23ffffff'/%3E%3Crect x='85' y='64' width='22' height='82' rx='6' fill='%23ffffff'/%3E%3Crect x='124' y='42' width='22' height='104' rx='6' fill='%2393c5fd'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232563eb'/%3E%3Crect x='46' y='96' width='22' height='50' rx='6' fill='%23ffffff'/%3E%3Crect x='85' y='64' width='22' height='82' rx='6' fill='%23ffffff'/%3E%3Crect x='124' y='42' width='22' height='104' rx='6' fill='%2393c5fd'/%3E%3C/svg%3E">
     <link id="pwaManifestLink" rel="manifest">
@@ -43,21 +42,12 @@
         })();
     </script>
 
-    <!-- استيراد خط Tajawal و Cairo من Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-
-    <!-- استيراد Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- استيراد أيقونات Lucide -->
     <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- استيراد مكتبة Supabase JS v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <!-- استيراد مكتبة SheetJS لتصدير ملفات Excel حقيقية -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 
     <script>
@@ -109,6 +99,9 @@
         }
         .rating-btn {
             transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            z-index: 5;
+            touch-action: manipulation;
         }
         .rating-btn:active {
             transform: scale(0.92);
@@ -664,12 +657,43 @@
         let currentDraftScores = {};
         let pendingConfirmCallback = null;
         let authListenerSubscribed = false;
+        let lastScorePointerTime = 0;
 
         const SEVERITY_CONFIG = {
             high: { label: 'عالي الخطورة', badgeClass: 'bg-red-100 text-red-700 border-red-200', dotClass: 'bg-red-500' },
             medium: { label: 'متوسط الأهمية', badgeClass: 'bg-amber-100 text-amber-800 border-amber-200', dotClass: 'bg-amber-500' },
             low: { label: 'عادي / روتيني', badgeClass: 'bg-blue-100 text-blue-700 border-blue-200', dotClass: 'bg-blue-500' }
         };
+
+        function applyScoreSelection(kpiId, scoreVal) {
+            const kId = String(kpiId || '');
+            const sc = Number(scoreVal);
+            if (!kId || Number.isNaN(sc) || sc < 1 || sc > 5) return;
+            currentDraftScores[kId] = sc;
+            renderDailyEvaluationView();
+        }
+
+        document.addEventListener('pointerdown', (event) => {
+            const btn = event.target?.closest ? event.target.closest('[data-kpi-score-btn]') : null;
+            if (!btn) return;
+            const kId = btn.getAttribute('data-kpi-id');
+            const sc = Number(btn.getAttribute('data-score'));
+            if (!kId || Number.isNaN(sc)) return;
+            lastScorePointerTime = Date.now();
+            event.preventDefault();
+            applyScoreSelection(kId, sc);
+        }, true);
+
+        document.addEventListener('click', (event) => {
+            const btn = event.target?.closest ? event.target.closest('[data-kpi-score-btn]') : null;
+            if (!btn) return;
+            if (Date.now() - lastScorePointerTime < 350) return;
+            const kId = btn.getAttribute('data-kpi-id');
+            const sc = Number(btn.getAttribute('data-score'));
+            if (!kId || Number.isNaN(sc)) return;
+            event.preventDefault();
+            applyScoreSelection(kId, sc);
+        }, true);
 
         function isHostUser() {
             const email = (currentUser?.email || '').trim().toLowerCase();
@@ -1221,7 +1245,7 @@
                 (kpiRes.data || []).forEach(kpi => {
                     if (!kpisByEmployee[kpi.employee_id]) kpisByEmployee[kpi.employee_id] = [];
                     kpisByEmployee[kpi.employee_id].push({
-                        id: kpi.id,
+                        id: String(kpi.id),
                         name: kpi.name,
                         severity: kpi.severity || 'medium',
                         deductionPerPoint: Number(kpi.deduction_per_point) || 0
@@ -1229,28 +1253,28 @@
                 });
 
                 employeesData = (empRes.data || []).map(emp => ({
-                    id: emp.id,
+                    id: String(emp.id),
                     manager_id: emp.manager_id,
                     name: emp.name,
                     job_title: emp.job_title || '',
                     base_salary: Number(emp.base_salary) || 0,
                     currency: activeWorkspaceCurrency || emp.currency || 'ر.س',
-                    kpis: kpisByEmployee[emp.id] || []
+                    kpis: kpisByEmployee[String(emp.id)] || []
                 }));
 
                 const rebuiltMap = {};
                 (evalRes.data || []).forEach(row => {
-                    const key = `${row.eval_date}_${row.employee_id}`;
+                    const key = `${row.eval_date}_${String(row.employee_id)}`;
                     if (!rebuiltMap[key]) {
                         rebuiltMap[key] = {
                             eval_date: row.eval_date,
-                            employee_id: row.employee_id,
+                            employee_id: String(row.employee_id),
                             manager_id: row.manager_id,
                             scores: {},
                             notes: row.notes || ''
                         };
                     }
-                    rebuiltMap[key].scores[row.kpi_id] = Number(row.score) || 5;
+                    rebuiltMap[key].scores[String(row.kpi_id)] = Number(row.score) || 5;
                     if (row.notes && !rebuiltMap[key].notes) rebuiltMap[key].notes = row.notes;
                 });
                 evaluationsMap = rebuiltMap;
@@ -1651,6 +1675,7 @@
             selectedEvalDate = formatDateToYYYYMMDD(base);
             const input = document.getElementById('evalDateInput');
             if (input) input.value = selectedEvalDate;
+            currentDraftScores = {};
             renderDailyEvaluationView();
         }
 
@@ -1658,6 +1683,7 @@
             selectedEvalDate = getTodayStr();
             const input = document.getElementById('evalDateInput');
             if (input) input.value = selectedEvalDate;
+            currentDraftScores = {};
             renderDailyEvaluationView();
         }
 
@@ -1665,17 +1691,19 @@
             const input = document.getElementById('evalDateInput');
             if (input && input.value) {
                 selectedEvalDate = input.value;
+                currentDraftScores = {};
                 renderDailyEvaluationView();
             }
         }
 
         function selectEmployeeForDailyEval(empId) {
-            selectedEmployeeId = empId;
+            selectedEmployeeId = String(empId);
+            currentDraftScores = {};
             renderDailyEvaluationView();
         }
 
         function getSelectedEmployee() {
-            return (employeesData || []).find(e => e.id === selectedEmployeeId) || null;
+            return (employeesData || []).find(e => String(e.id) === String(selectedEmployeeId)) || null;
         }
 
         function updateDailySummaryCard() {
@@ -1688,7 +1716,8 @@
             let totalDeduction = 0;
 
             kpis.forEach(kpi => {
-                const sc = Number(currentDraftScores[kpi.id] ?? 5);
+                const kId = String(kpi.id);
+                const sc = Number(currentDraftScores[kId] ?? 5);
                 earnedPts += sc;
                 const lost = Math.max(0, 5 - sc);
                 totalDeduction += lost * (Number(kpi.deductionPerPoint) || 0);
@@ -1697,7 +1726,7 @@
             const lostPts = Math.max(0, maxPts - earnedPts);
             const pct = maxPts > 0 ? Math.round((earnedPts / maxPts) * 100) : 100;
             const currencyUnit = activeEmp.currency || activeWorkspaceCurrency;
-            const isSaved = Boolean(evaluationsMap[`${selectedEvalDate}_${activeEmp.id}`]);
+            const isSaved = Boolean(evaluationsMap[`${selectedEvalDate}_${String(activeEmp.id)}`]);
 
             const nameEl = document.getElementById('summaryEmpName');
             const badgeEl = document.getElementById('summaryStatusBadge');
@@ -1743,7 +1772,7 @@
             if (!selectorEl || !kpiListEl) return;
 
             const totalEmps = employeesData.length;
-            const evaluatedCount = employeesData.filter(emp => Boolean(evaluationsMap[`${selectedEvalDate}_${emp.id}`])).length;
+            const evaluatedCount = employeesData.filter(emp => Boolean(evaluationsMap[`${selectedEvalDate}_${String(emp.id)}`])).length;
             if (progressText) progressText.textContent = `${evaluatedCount}/${totalEmps}`;
 
             if (totalEmps === 0) {
@@ -1763,22 +1792,23 @@
                 return;
             }
 
-            if (!employeesData.some(e => e.id === selectedEmployeeId)) {
-                selectedEmployeeId = employeesData[0].id;
+            if (!employeesData.some(e => String(e.id) === String(selectedEmployeeId))) {
+                selectedEmployeeId = String(employeesData[0].id);
             }
 
             selectorEl.innerHTML = employeesData.map(emp => {
-                const isSelected = emp.id === selectedEmployeeId;
-                const savedEval = evaluationsMap[`${selectedEvalDate}_${emp.id}`];
+                const empIdStr = String(emp.id);
+                const isSelected = empIdStr === String(selectedEmployeeId);
+                const savedEval = evaluationsMap[`${selectedEvalDate}_${empIdStr}`];
                 const kpis = emp.kpis || [];
                 const maxPts = kpis.length * 5;
                 const earnedPts = savedEval
-                    ? kpis.reduce((acc, k) => acc + (Number(savedEval.scores?.[k.id]) || 5), 0)
+                    ? kpis.reduce((acc, k) => acc + (Number(savedEval.scores?.[String(k.id)]) || 5), 0)
                     : maxPts;
                 const pct = maxPts > 0 ? Math.round((earnedPts / maxPts) * 100) : 100;
 
                 return `
-                    <button type="button" onclick="selectEmployeeForDailyEval('${String(emp.id).replace(/'/g, "\\'")}')" class="text-right p-4 rounded-2xl border transition-all ${
+                    <button type="button" onclick="selectEmployeeForDailyEval('${empIdStr.replace(/'/g, "\\'")}')" class="text-right p-4 rounded-2xl border transition-all ${
                         isSelected
                             ? 'bg-primary-50/80 border-primary-500 ring-2 ring-primary-500/20 shadow-sm'
                             : 'bg-white border-slate-200/80 hover:border-slate-300'
@@ -1801,21 +1831,27 @@
             const activeEmp = getSelectedEmployee();
             if (!activeEmp) return;
 
-            const existingEval = evaluationsMap[`${selectedEvalDate}_${activeEmp.id}`];
-            currentDraftScores = {};
+            const activeEmpIdStr = String(activeEmp.id);
+            const existingEval = evaluationsMap[`${selectedEvalDate}_${activeEmpIdStr}`];
+
             (activeEmp.kpis || []).forEach(kpi => {
-                const rawScore = existingEval?.scores?.[kpi.id];
-                currentDraftScores[kpi.id] = rawScore !== undefined ? Number(rawScore) : 5;
+                const kIdStr = String(kpi.id);
+                if (currentDraftScores[kIdStr] === undefined) {
+                    const rawScore = existingEval?.scores?.[kIdStr];
+                    currentDraftScores[kIdStr] = rawScore !== undefined ? Number(rawScore) : 5;
+                }
             });
 
             const notesInput = document.getElementById('dailyNotesInput');
-            if (notesInput) notesInput.value = existingEval?.notes || '';
+            if (notesInput && document.activeElement !== notesInput && existingEval?.notes !== undefined) {
+                notesInput.value = existingEval.notes || '';
+            }
 
             if (!activeEmp.kpis || activeEmp.kpis.length === 0) {
                 kpiListEl.innerHTML = `
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-6 text-center space-y-3">
                         <p class="text-sm font-bold text-slate-600">لم يتم تحديد أوجه تقييم (KPIs) للموظف "${escapeHtml(activeEmp.name)}" بعد.</p>
-                        <button type="button" onclick="openEmployeeModal('${String(activeEmp.id).replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition">
+                        <button type="button" onclick="openEmployeeModal('${activeEmpIdStr.replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition">
                             <i data-lucide="plus-circle" class="w-4 h-4"></i>
                             <span>إضافة معايير التقييم للموظف</span>
                         </button>
@@ -1831,17 +1867,18 @@
             summaryCard?.classList.remove('hidden');
 
             kpiListEl.innerHTML = activeEmp.kpis.map(kpi => {
+                const kIdStr = String(kpi.id);
                 const sev = SEVERITY_CONFIG[kpi.severity] || SEVERITY_CONFIG.medium;
-                const currentScore = Number(currentDraftScores[kpi.id] ?? 5);
+                const currentScore = Number(currentDraftScores[kIdStr] ?? 5);
                 const lostPts = Math.max(0, 5 - currentScore);
                 const deduction = lostPts * (Number(kpi.deductionPerPoint) || 0);
                 const currencyUnit = activeEmp.currency || activeWorkspaceCurrency;
-                const safeKpiAttr = String(kpi.id).replace(/"/g, '&quot;');
+                const safeKpiAttr = escapeHtml(kIdStr);
 
                 const scoreButtons = [1, 2, 3, 4, 5].map(val => {
                     const active = val === currentScore;
                     return `
-                        <button type="button" data-kpi-id="${safeKpiAttr}" data-score="${val}" class="kpi-score-btn rating-btn w-10 h-10 rounded-xl text-sm font-extrabold border cursor-pointer ${
+                        <button type="button" data-kpi-score-btn="1" data-kpi-id="${safeKpiAttr}" data-score="${val}" class="kpi-score-btn rating-btn w-10 h-10 rounded-xl text-sm font-extrabold border cursor-pointer select-none ${
                             active
                                 ? 'bg-primary-600 text-white border-primary-600 shadow-sm'
                                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -1869,17 +1906,6 @@
                 `;
             }).join('');
 
-            kpiListEl.querySelectorAll('.kpi-score-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const kId = btn.getAttribute('data-kpi-id');
-                    const sc = Number(btn.getAttribute('data-score'));
-                    if (kId && !Number.isNaN(sc)) {
-                        currentDraftScores[kId] = sc;
-                        renderDailyEvaluationView();
-                    }
-                });
-            });
-
             updateDailySummaryCard();
             if (window.lucide) window.lucide.createIcons();
         }
@@ -1888,7 +1914,7 @@
             const activeEmp = getSelectedEmployee();
             if (!activeEmp) return;
             (activeEmp.kpis || []).forEach(kpi => {
-                currentDraftScores[kpi.id] = 5;
+                currentDraftScores[String(kpi.id)] = 5;
             });
             const notesInput = document.getElementById('dailyNotesInput');
             if (notesInput) notesInput.value = '';
@@ -1973,7 +1999,7 @@
             rowsContainer.innerHTML = '';
 
             if (empId) {
-                const emp = employeesData.find(e => e.id === empId);
+                const emp = employeesData.find(e => String(e.id) === String(empId));
                 if (!emp) return;
                 if (titleEl) titleEl.innerHTML = `<i data-lucide="user-cog" class="w-5 h-5 text-primary-400"></i><span>تعديل بيانات الموظف: ${escapeHtml(emp.name)}</span>`;
                 document.getElementById('editEmpId').value = emp.id;
@@ -2067,7 +2093,7 @@
 
             const rowEls = Array.from(document.querySelectorAll('#kpiRowsContainer .kpi-row'));
             const draftKpis = rowEls.map(row => ({
-                id: (row.dataset.kpiId && row.dataset.kpiId.trim()) ? row.dataset.kpiId.trim() : generateUuidV4(),
+                id: String((row.dataset.kpiId && row.dataset.kpiId.trim()) ? row.dataset.kpiId.trim() : generateUuidV4()),
                 name: row.querySelector('.kpi-name-input')?.value.trim() || '',
                 severity: row.querySelector('.kpi-severity-input')?.value || 'medium',
                 deductionPerPoint: Number(row.querySelector('.kpi-deduction-input')?.value) || 0
@@ -2079,7 +2105,7 @@
 
             setLoadingOverlay(true, 'جاري حفظ بيانات الموظف والمعايير...');
             try {
-                let targetEmpId = editId || generateUuidV4();
+                let targetEmpId = String(editId || generateUuidV4());
 
                 if (supabaseClient && currentUser.id !== 'host-local-session') {
                     const empPayload = {
@@ -2098,7 +2124,7 @@
                         .single();
 
                     if (empErr) throw empErr;
-                    if (upsertedEmp?.id) targetEmpId = upsertedEmp.id;
+                    if (upsertedEmp?.id) targetEmpId = String(upsertedEmp.id);
 
                     const { error: delKpiErr } = await supabaseClient
                         .from('kpis')
@@ -2131,7 +2157,7 @@
                     kpis: draftKpis
                 };
 
-                const existingIdx = employeesData.findIndex(e => e.id === targetEmpId);
+                const existingIdx = employeesData.findIndex(e => String(e.id) === targetEmpId);
                 if (existingIdx >= 0) {
                     employeesData[existingIdx] = updatedEmployeeObj;
                 } else {
@@ -2176,7 +2202,8 @@
             const notes = document.getElementById('dailyNotesInput')?.value.trim() || '';
             const scoresCopy = {};
             kpis.forEach(kpi => {
-                scoresCopy[kpi.id] = Number(currentDraftScores[kpi.id] ?? 5);
+                const kIdStr = String(kpi.id);
+                scoresCopy[kIdStr] = Number(currentDraftScores[kIdStr] ?? 5);
             });
 
             setLoadingOverlay(true, 'جاري حفظ التقييم اليومي...');
@@ -2190,7 +2217,8 @@
                         .eq('eval_date', selectedEvalDate);
 
                     const rowsToInsert = kpis.map(kpi => {
-                        const score = Number(scoresCopy[kpi.id] ?? 5);
+                        const kIdStr = String(kpi.id);
+                        const score = Number(scoresCopy[kIdStr] ?? 5);
                         const lostPts = Math.max(0, 5 - score);
                         const deductionAmount = lostPts * (Number(kpi.deductionPerPoint) || 0);
                         return {
@@ -2208,9 +2236,9 @@
                     if (error) throw error;
                 }
 
-                evaluationsMap[`${selectedEvalDate}_${activeEmp.id}`] = {
+                evaluationsMap[`${selectedEvalDate}_${String(activeEmp.id)}`] = {
                     eval_date: selectedEvalDate,
-                    employee_id: activeEmp.id,
+                    employee_id: String(activeEmp.id),
                     manager_id: currentUser.id,
                     scores: scoresCopy,
                     notes
@@ -2242,12 +2270,12 @@
                             if (error) throw error;
                         }
 
-                        employeesData = employeesData.filter(e => e.id !== empId);
+                        employeesData = employeesData.filter(e => String(e.id) !== String(empId));
                         Object.keys(evaluationsMap).forEach(key => {
-                            if (key.endsWith(`_${empId}`)) delete evaluationsMap[key];
+                            if (key.endsWith(`_${String(empId)}`)) delete evaluationsMap[key];
                         });
-                        if (selectedEmployeeId === empId) {
-                            selectedEmployeeId = employeesData[0]?.id || null;
+                        if (String(selectedEmployeeId) === String(empId)) {
+                            selectedEmployeeId = employeesData[0]?.id ? String(employeesData[0].id) : null;
                         }
 
                         populateReportEmployeeFilter();
@@ -2275,7 +2303,7 @@
                 el.textContent = activeWorkspaceCurrency;
             });
 
-            const filteredEmployees = (employeesData || []).filter(emp => empFilter === 'all' || emp.id === empFilter);
+            const filteredEmployees = (employeesData || []).filter(emp => empFilter === 'all' || String(emp.id) === String(empFilter));
 
             let totalBase = 0;
             let totalDeductions = 0;
@@ -2298,7 +2326,7 @@
                     const kpis = emp.kpis || [];
 
                     const empEvals = Object.values(evaluationsMap).filter(ev => {
-                        if (ev.employee_id !== emp.id) return false;
+                        if (String(ev.employee_id) !== String(emp.id)) return false;
                         if (startStr && ev.eval_date < startStr) return false;
                         if (endStr && ev.eval_date > endStr) return false;
                         return true;
@@ -2312,7 +2340,7 @@
                         const maxPts = kpis.length * 5;
                         let earned = 0;
                         kpis.forEach(kpi => {
-                            const sc = Number(ev.scores?.[kpi.id] ?? 5);
+                            const sc = Number(ev.scores?.[String(kpi.id)] ?? 5);
                             earned += sc;
                             const lost = Math.max(0, 5 - sc);
                             empLostPoints += lost;
@@ -2366,7 +2394,7 @@
                 const startStr = document.getElementById('reportStartDate')?.value || '';
                 const endStr = document.getElementById('reportEndDate')?.value || '';
                 const empFilter = document.getElementById('reportEmployeeFilter')?.value || 'all';
-                const filteredEmployees = (employeesData || []).filter(emp => empFilter === 'all' || emp.id === empFilter);
+                const filteredEmployees = (employeesData || []).filter(emp => empFilter === 'all' || String(emp.id) === String(empFilter));
 
                 if (filteredEmployees.length === 0) {
                     showToast('لا توجد بيانات موظفين لتصدير التقرير', 'error');
@@ -2383,7 +2411,7 @@
 
                     const empEvals = Object.values(evaluationsMap)
                         .filter(ev => {
-                            if (ev.employee_id !== emp.id) return false;
+                            if (String(ev.employee_id) !== String(emp.id)) return false;
                             if (startStr && ev.eval_date < startStr) return false;
                             if (endStr && ev.eval_date > endStr) return false;
                             return true;
@@ -2401,7 +2429,7 @@
                         let dayDeduction = 0;
 
                         kpis.forEach(kpi => {
-                            const sc = Number(ev.scores?.[kpi.id] ?? 5);
+                            const sc = Number(ev.scores?.[String(kpi.id)] ?? 5);
                             const lost = Math.max(0, 5 - sc);
                             const kpiDed = lost * (Number(kpi.deductionPerPoint) || 0);
                             earned += sc;
