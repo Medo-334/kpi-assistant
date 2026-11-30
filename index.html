@@ -146,10 +146,17 @@
     <!-- ===================================================================== -->
     <div id="authScreen" class="min-h-screen flex flex-col justify-center items-center px-4 py-10 bg-gradient-to-br from-slate-900 via-slate-800 to-primary-950">
         <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden">
-            <div class="bg-slate-900 text-white p-6 text-center relative">
-                <div class="w-14 h-14 rounded-2xl bg-primary-600 mx-auto flex items-center justify-center shadow-lg shadow-primary-600/30 mb-3">
-                    <i data-lucide="bar-chart-3" class="w-7 h-7 text-white"></i>
+            <div class="bg-slate-900 text-white p-7 text-center relative">
+                <!-- لوجو التطبيق الرئيسي -->
+                <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-primary-700 via-primary-600 to-sky-400 mx-auto flex items-center justify-center shadow-xl shadow-primary-600/35 ring-4 ring-white/10 mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+                        <rect x="10" y="34" width="10" height="18" rx="3" fill="#ffffff" fill-opacity="0.85"/>
+                        <rect x="27" y="22" width="10" height="30" rx="3" fill="#ffffff"/>
+                        <rect x="44" y="12" width="10" height="40" rx="3" fill="#bae6fd"/>
+                        <circle cx="49" cy="12" r="4" fill="#34d399"/>
+                    </svg>
                 </div>
+                <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-primary-500/20 text-sky-300 border border-sky-400/20 mb-2">KPIs SYSTEM</span>
                 <h1 class="text-xl font-extrabold">منظومة تقييم الأداء (KPIs)</h1>
                 <p class="text-xs text-slate-400 mt-1">نظام إدارة الفرق والموظفين والرواتب اليومية</p>
             </div>
@@ -204,12 +211,8 @@
                     </button>
                 </form>
 
-                <!-- زر تثبيت التطبيق على الهاتف -->
-                <div class="pt-2 border-t border-slate-100">
-                    <button type="button" id="installPwaBtn" onclick="triggerPwaInstall()" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition">
-                        <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400"></i>
-                        <span>تثبيت التطبيق على الهاتف</span>
-                    </button>
+                <div class="pt-2 border-t border-slate-100 text-center">
+                    <p class="text-[11px] text-slate-400">يمكنك إضافة التطبيق للشاشة الرئيسية مباشرة من قائمة المتصفح.</p>
                 </div>
             </div>
         </div>
@@ -287,58 +290,6 @@
         let selectedEvalDate = getTodayStr();
         let selectedEmployeeId = null;
         let currentDraftScores = {};
-        let deferredPwaPrompt = null;
-
-        // التقاط حدث التثبيت التلقائي في المتصفحات الداعمة (مثل Chrome / Edge على أندرويد)
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPwaPrompt = e;
-        });
-
-        window.addEventListener('appinstalled', () => {
-            deferredPwaPrompt = null;
-            showToast('تم تثبيت التطبيق على جهازك بنجاح');
-        });
-
-        async function triggerPwaInstall() {
-            const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
-            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-
-            if (isStandalone) {
-                showToast('التطبيق مثبت ويعمل بالفعل على جهازك');
-                return;
-            }
-
-            if (deferredPwaPrompt) {
-                try {
-                    deferredPwaPrompt.prompt();
-                    const choice = await deferredPwaPrompt.userChoice;
-                    if (choice?.outcome === 'accepted') {
-                        showToast('جاري تثبيت التطبيق...');
-                    }
-                } catch (err) {
-                    console.warn('PWA prompt error:', err);
-                } finally {
-                    deferredPwaPrompt = null;
-                }
-                return;
-            }
-
-            if (isIos) {
-                openConfirmModal(
-                    'تثبيت التطبيق على iPhone / iPad',
-                    'افتح الصفحة في متصفح Safari ثم اضغط على زر المشاركة (Share) واختر "إضافة إلى الشاشة الرئيسية (Add to Home Screen)".',
-                    () => {}
-                );
-                return;
-            }
-
-            openConfirmModal(
-                'تثبيت التطبيق على الهاتف',
-                'تأكد من فتح الرابط عبر HTTPS (مثل رابط GitHub Pages)، ثم افتح قائمة المتصفح (⋮) واختر "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".',
-                () => {}
-            );
-        }
 
         const SEVERITY_CONFIG = {
             high: { label: 'عالي الخطورة', badgeClass: 'bg-red-100 text-red-700 border-red-200', dotClass: 'bg-red-500' },
@@ -501,19 +452,10 @@
             });
 
             if (!supabaseClient) {
-        function enforceNonHostPrivacy() {
-            if (isHostUser()) return;
-            const hostBtn = document.getElementById('tab-btn-host');
-            if (hostBtn) {
-                hostBtn.style.display = 'none';
-                hostBtn.remove();
+                authScreen?.classList.remove('hidden');
+                mainAppShell?.classList.add('hidden');
+                return;
             }
-            document.getElementById('view-host')?.remove();
-            document.getElementById('hostAddUserModal')?.remove();
-            document.getElementById('hostEditUserModal')?.remove();
-            document.getElementById('headerAdminBadge')?.classList.add('hidden');
-            document.getElementById('adminTeamFilterWrapper')?.classList.add('hidden');
-        }
 
             try {
                 const { data, error } = await supabaseClient.auth.getSession();
@@ -1959,83 +1901,9 @@
             document.getElementById('hostEditUserModal')?.classList.add('hidden');
         }
 
-        async function handleHostUpdateUser(event) {
-            event.preventDefault();
-            if (!isHostUser()) return;
-
-            const profileId = document.getElementById('hostEditUserId')?.value.trim() || '';
-            const email = document.getElementById('hostEditUserOriginalEmail')?.value.trim() || '';
-            const fullName = document.getElementById('hostEditUserName')?.value.trim() || '';
-            const teamName = document.getElementById('hostEditUserTeam')?.value.trim() || '';
-            const newPassword = document.getElementById('hostEditUserPassword')?.value || '';
-
-            if (!fullName || !teamName) {
-                showToast('يرجى إدخال اسم المستخدم واسم الفريق', 'error');
-                return;
-            }
-            if (newPassword && newPassword.length < 6) {
-                showToast('يجب أن تتكون كلمة المرور من 6 أحرف على الأقل', 'error');
-                return;
-            }
-
-            setLoadingOverlay(true, 'جاري حفظ تعديلات المستخدم...');
-            try {
-                const vault = readHostVault();
-                const existingEntry = vault[email.trim().toLowerCase()] || {};
-                const finalPassword = newPassword || existingEntry.password || '';
-
-                if (supabaseClient && currentUser?.id !== 'host-local-session') {
-                    let queryBuilder = supabaseClient
-                        .from('profiles')
-                        .update({ full_name: fullName, team_name: teamName });
-
-                    if (profileId) {
-                        queryBuilder = queryBuilder.eq('id', profileId);
-                    } else if (email) {
-                        queryBuilder = queryBuilder.eq('email', email);
-                    }
-
-                    const { error: profErr } = await queryBuilder;
-                    if (profErr) throw profErr;
-
-                    // إذا كانت كلمة المرور قد تغيرت وحساب المستخدم مسجل في خزنة الهوست، نحاول مزامنة بيانات المستخدم عبر جلسة مؤقتة دون التأثير على جلسة الهوست
-                    if (newPassword && email) {
-                        try {
-                            const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-                                auth: { persistSession: false, autoRefreshToken: false }
-                            });
-                            if (existingEntry.password) {
-                                const { data: signInRes } = await tempClient.auth.signInWithPassword({
-                                    email,
-                                    password: existingEntry.password
-                                });
-                                if (signInRes?.session) {
-                                    await tempClient.auth.updateUser({
-                                        password: newPassword,
-                                        data: { full_name: fullName, team_name: teamName }
-                                    });
-                                }
-                            }
-                        } catch (authSyncErr) {
-                            console.warn('Auth password sync warning:', authSyncErr);
-                        }
-                    }
-                }
-
-                recordAccountInHostVault(email, finalPassword, fullName, teamName, profileId);
-                closeHostEditUserModal();
-                await loadAdminProfilesList();
-                renderHostDashboard();
-                showToast(`تم تحديث بيانات "${fullName}" بنجاح`);
-            } catch (err) {
-                console.error('Host update user error:', err);
-                showToast(err.message || 'تعذر تحديث بيانات المستخدم', 'error');
-            } finally {
-                setLoadingOverlay(false);
-            }
-        }
-
-        function openHostAddUserModal() {
+        function openConfirmModal(title, message, onConfirm) {
+            const titleEl = document.getElementById('confirmModalTitle');
+            if (titleEl && title) titleEl.textContent = title;
             document.getElementById('confirmModalMessage').textContent = message;
             pendingConfirmCallback = onConfirm;
 
