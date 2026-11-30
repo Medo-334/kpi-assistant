@@ -1,1 +1,17 @@
+name: Supabase Keepalive
 
+on:
+  schedule:
+    # تشغيل المهمة كل 3 أيام الساعة 07:00 بتوقيت UTC لإبقاء قاعدة البيانات نشطة
+    - cron: "0 7 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          curl -sS -f "https://nywjminpzurglparbdkf.supabase.co/rest/v1/employees?select=id&limit=1" \
+            -H "apikey: sb_publishable_OKXF201tIbUlXqK8VG85Mw_KIxXM03B" \
+            -H "Authorization: Bearer sb_publishable_OKXF201tIbUlXqK8VG85Mw_KIxXM03B" > /dev/null
