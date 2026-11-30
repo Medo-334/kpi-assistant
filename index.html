@@ -420,6 +420,17 @@
             </section>
 
             <section id="view-reports" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900">التقارير والرواتب التفصيلية</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">استعراض صافي الرواتب والخصومات وتنزيل ملف Excel شامل للتقييمات اليومية.</p>
+                    </div>
+                    <button type="button" onclick="exportDetailedReportToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-emerald-600/20 flex items-center gap-2 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>تصدير تقرير تفصيلي (Excel)</span>
+                    </button>
+                </div>
+
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">الشهر</label>
@@ -2336,6 +2347,115 @@
             document.getElementById('statNetSalaries').textContent = formatNumber(totalNet);
             document.getElementById('statAvgPerformance').textContent = `${overallAvg}%`;
             document.getElementById('statTotalEvalDays').textContent = `(${totalEvalEntries} تقييم يومي)`;
+        }
+
+        // تصدير ملخص الرواتب وسجل التقييمات اليومية التفصيلي إلى ملف Excel (.xlsx)
+        function exportDetailedReportToExcel() {
+            try {
+                if (!window.XLSX || typeof window.XLSX.utils?.book_new !== 'function') {
+                    showToast('مكتبة تصدير Excel غير متاحة حالياً', 'error');
+                    return;
+                }
+
+                const startStr = document.getElementById('reportStartDate')?.value || '';
+                const endStr = document.getElementById('reportEndDate')?.value || '';
+                const empFilter = document.getElementById('reportEmployeeFilter')?.value || 'all';
+                const filteredEmployees = (employeesData || []).filter(emp => empFilter === 'all' || emp.id === empFilter);
+
+                if (filteredEmployees.length === 0) {
+                    showToast('لا توجد بيانات موظفين لتصدير التقرير', 'error');
+                    return;
+                }
+
+                const summaryRows = [];
+                const detailsRows = [];
+
+                filteredEmployees.forEach(emp => {
+                    const baseSal = Number(emp.base_salary) || 0;
+                    const currencyUnit = emp.currency || activeWorkspaceCurrency;
+                    const kpis = emp.kpis || [];
+
+                    const empEvals = Object.values(evaluationsMap)
+                        .filter(ev => {
+                            if (ev.employee_id !== emp.id) return false;
+                            if (startStr && ev.eval_date < startStr) return false;
+                            if (endStr && ev.eval_date > endStr) return false;
+                            return true;
+                        })
+                        .sort((a, b) => String(a.eval_date).localeCompare(String(b.eval_date)));
+
+                    let empLostPoints = 0;
+                    let empDeduction = 0;
+                    let empPctSum = 0;
+
+                    empEvals.forEach(ev => {
+                        const maxPts = kpis.length * 5;
+                        let earned = 0;
+                        let dayLost = 0;
+                        let dayDeduction = 0;
+
+                        kpis.forEach(kpi => {
+                            const sc = Number(ev.scores?.[kpi.id] ?? 5);
+                            const lost = Math.max(0, 5 - sc);
+                            const kpiDed = lost * (Number(kpi.deductionPerPoint) || 0);
+                            earned += sc;
+                            dayLost += lost;
+                            dayDeduction += kpiDed;
+
+                            detailsRows.push({
+                                'التاريخ': ev.eval_date,
+                                'اسم الموظف': emp.name,
+                                'المسمى الوظيفي': emp.job_title || '-',
+                                'وجه التقييم (KPI)': kpi.name,
+                                'الأهمية': SEVERITY_CONFIG[kpi.severity]?.label || kpi.severity || '-',
+                                'الدرجة (من 5)': sc,
+                                'النقاط المفقودة': lost,
+                                'خصم النقطة': Number(kpi.deductionPerPoint) || 0,
+                                'إجمالي خصم المعيار': kpiDed,
+                                'العملة': currencyUnit,
+                                'ملاحظات اليوم': ev.notes || ''
+                            });
+                        });
+
+                        empLostPoints += dayLost;
+                        empDeduction += dayDeduction;
+                        empPctSum += maxPts > 0 ? (earned / maxPts) * 100 : 100;
+                    });
+
+                    const evalDaysCount = empEvals.length;
+                    const avgPerf = evalDaysCount > 0 ? Math.round(empPctSum / evalDaysCount) : 100;
+                    const netSal = Math.max(0, baseSal - empDeduction);
+
+                    summaryRows.push({
+                        'اسم الموظف': emp.name,
+                        'المسمى الوظيفي': emp.job_title || '-',
+                        'الراتب الأساسي': baseSal,
+                        'أيام التقييم': evalDaysCount,
+                        'متوسط الأداء (%)': `${avgPerf}%`,
+                        'إجمالي النقاط المفقودة': empLostPoints,
+                        'إجمالي الخصومات': empDeduction,
+                        'صافي الراتب المستحق': netSal,
+                        'العملة': currencyUnit
+                    });
+                });
+
+                const wb = window.XLSX.utils.book_new();
+                const summarySheet = window.XLSX.utils.json_to_sheet(summaryRows);
+                window.XLSX.utils.book_append_sheet(wb, summarySheet, 'ملخص الرواتب');
+
+                if (detailsRows.length > 0) {
+                    const detailsSheet = window.XLSX.utils.json_to_sheet(detailsRows);
+                    window.XLSX.utils.book_append_sheet(wb, detailsSheet, 'التقييمات التفصيلية');
+                }
+
+                const rangeSuffix = startStr && endStr ? `${startStr}_to_${endStr}` : getTodayStr();
+                const fileName = `KPI_Detailed_Report_${rangeSuffix}.xlsx`;
+                window.XLSX.writeFile(wb, fileName);
+                showToast('تم تنزيل التقرير التفصيلي بصيغة Excel بنجاح');
+            } catch (err) {
+                console.error('Excel export error:', err);
+                showToast('تعذر تصدير ملف Excel', 'error');
+            }
         }
 
         function setLoadingOverlay(show, text = 'جاري التحميل...') {
